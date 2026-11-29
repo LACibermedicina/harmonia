@@ -29,7 +29,7 @@ jobs:
         working-directory: ai-worker
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -r requirements-core.txt "numpy>=1.26,<2.3" pytest
+          pip install -r requirements-core.txt "numpy>=1.26,<2.3" "scipy>=1.10" pytest
           python -m pytest -q tests
       - name: Testes da API (FastAPI + SQLite + fakeredis)
         working-directory: backend

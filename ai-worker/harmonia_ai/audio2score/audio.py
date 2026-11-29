@@ -58,9 +58,19 @@ def _ffmpeg(b):
 def resample(x, sr, to=SR):
     if sr == to: return np.asarray(x, np.float64)
     from math import gcd
-    from scipy.signal import resample_poly
+    x = np.asarray(x, np.float64)
+    try:
+        from scipy.signal import resample_poly
+    except ImportError:  # harmonIA: sem scipy (CI/servidor mínimo) → reamostragem por FFT só com numpy
+        n = int(round(len(x) * to / sr))
+        X = np.fft.rfft(x)
+        k = n // 2 + 1
+        Y = np.zeros(k, dtype=complex)
+        m = min(k, len(X))
+        Y[:m] = X[:m]
+        return np.fft.irfft(Y, n) * (n / max(1, len(x)))
     g = gcd(int(to), int(sr))
-    return resample_poly(np.asarray(x, np.float64), to // g, sr // g)
+    return resample_poly(x, to // g, sr // g)
 
 
 def load(src, sr=None, max_s=900):

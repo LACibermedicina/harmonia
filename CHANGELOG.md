@@ -2,6 +2,16 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.11.0-alpha] — 2026-11-29
+
+### Corrigido — o site não atualizava desde a 0.8.1
+- O teste automático (CI) do GitHub falhava desde a 0.8.2: o motor audio2score usa `scipy` para reamostrar o áudio e o CI não o instalava. Com o CI vermelho, a atualização automática da VPS recusava cada versão nova (e marcava o commit como “ruim”). Agora o CI instala `scipy` e o audio2score também funciona sem ele (reamostragem por FFT só com numpy).
+
+### Adicionado — tela animada de versão
+- **Novidades da versão** (abre sozinha quando a versão muda; também em Ajuda → Novidades): palco animado no estilo da ilustração de referência — partitura com notas entrando, colchetes “Motivo rítmico” e “Módulo temático (A)”, cursor tocando, balões de captura em tempo real e análise, mesa de som com controles animados, abas verticais, card de importação por IA, barra de estudo e o Maestro 3D apresentando as novidades.
+- **Linha do tempo das versões** (0.8.1 → 0.11.0): clique numa versão para ver o que mudou nela.
+- Selo **web × API**: fica laranja quando o site e o servidor estão em versões diferentes (atualização pendente).
+
 ## [0.10.0-alpha] — 2026-11-24
 
 ### Corrigido — leitura de fotos de partitura

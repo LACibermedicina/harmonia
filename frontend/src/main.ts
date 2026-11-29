@@ -25,6 +25,7 @@ import { mountProperties, mountAnnotations } from "./modules/inspector";
 import * as audio from "./core/audio";
 import { mountStudy } from "./modules/study";
 import { mountLearn } from "./modules/learn";
+import { showWhatsNew, maybeShowWhatsNew } from "./modules/whatsnew";
 import { mountProjects } from "./modules/projects";
 import { listProjects, onProjects, saveCurrent as saveProject } from "./core/projects";
 import { mountVisualizer } from "./modules/visualizer";
@@ -34,7 +35,7 @@ import { connectPresence, onPresence, online as onlineUsers, isConnected, status
 import { setToken } from "./core/api";
 import { startTour, TOURS } from "./modules/tour";
 
-const VERSION = "0.10.0-alpha";
+const VERSION = "0.11.0-alpha";
 
 const APPS: Record<string, AppDef> = {
   compose: { id: "compose", title: t("compose"), icon: ICONS.compose, width: Math.max(560, Math.min(1220, innerWidth - 24 - 312 - 24)), height: Math.max(520, innerHeight - 150), x: 16, y: 44, mount: mountScoreEditor },
@@ -119,7 +120,7 @@ function menubar() {
     menuDyn("Janelas", () => visible().map((id) => [(PANEL_IDS.has(id) ? "▸ Painel: " : "") + titleOf(id), () => open(id)] as [string, () => void])),
     menu("Ajuda", [["Passo a passo inicial", () => showWizard(open)], ["Guia: compor e harmonizar", () => guide("compose")], ["Guia: gravar a melodia", () => guide("record")],
       ["Guia: importar áudio", () => guide("audio")], ["Guia: importar imagem de partitura", () => guide("image")], ["Despertar o Maestro (assistente)", () => dispatchEvent(new CustomEvent("maestro:wake"))], ["Atalhos de teclado", shortcuts], ["Versão para celular", () => setPreference("mobile")], ["Detectar dispositivo automaticamente", () => setPreference("auto")],
-      ["Texto maior (liga/desliga)", () => toggleLargeText()], ["Alto contraste (liga/desliga)", () => toggleContrast()], ["Sobre / versão", about]]),
+      ["Texto maior (liga/desliga)", () => toggleLargeText()], ["Alto contraste (liga/desliga)", () => toggleContrast()], ["Novidades da versão ✨", about], ["Sobre / versão", about]]),
     h("span", { class: "spacer" }), playerBar(() => open("compose")), h("span", { class: "spacer" }), tray(), communityMenu(), notifBell(), clock, userBtn);
 }
 
@@ -316,11 +317,7 @@ function shortcuts() {
       ["Alt + arrastar", "Duplicar nota"], ["⌘W", "Fechar janela"], ["Duplo clique no desktop", "Fecha a janela ativa"]].map(([k, v]) => h("tr", {}, h("td", {}, h("kbd", {}, k)), h("td", {}, v)))));
   } });
 }
-async function about() {
-  let api_v = "offline";
-  try { api_v = (await api("/api/health")).version; } catch { /* */ }
-  toast(`harmonIA web ${VERSION} · API ${api_v} · harmonia.m3d.pro`, "info", 5000);
-}
+function about() { showWhatsNew(VERSION); }
 
 /** Rotas públicas: /s/<token> (link compartilhado) e /biblioteca (link principal). */
 async function publicRoutes() {
@@ -465,6 +462,7 @@ async function boot() {
   });
   // o antigo "pentagrama do desktop" virou a própria Composição, aberta no centro ao iniciar
   if (!isMobile()) setTimeout(() => { if (!openWindows().some((w) => w.app.id === "compose")) open("compose"); }, 250);
+  maybeShowWhatsNew(VERSION);
   focusMode();
   // autosave remoto da composição aberta
   store.on(async (r) => {
