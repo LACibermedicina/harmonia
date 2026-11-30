@@ -73,6 +73,17 @@ if [[ ! -d .git ]]; then
 fi
 git remote set-url origin "$REPO"
 git config core.fileMode false
+# .git com dono misturado (alguém rodou git/atualização como root) quebra o fetch do usuário do serviço:
+#  - como root: devolve a pasta ao dono do APP_DIR, agora e ao sair;
+#  - como usuário do serviço: avisa claramente o comando que resolve.
+OWNER="$(stat -c %U "$APP_DIR")"
+if [[ $EUID -eq 0 && "$OWNER" != "root" ]]; then
+  chown -R "$OWNER": .git 2>/dev/null || true
+  trap 'chown -R "$OWNER": "$APP_DIR/.git" 2>/dev/null || true' EXIT
+elif [[ -n "$(find .git -not -user "$(id -un)" -print -quit 2>/dev/null)" ]]; then
+  status error "Sem permissão em .git (arquivos de outro usuário). Na VPS: sudo chown -R $(id -un): $APP_DIR/.git"
+  log "ERRO: .git tem arquivos de outro usuário — rode: sudo chown -R $(id -un): $APP_DIR/.git"; exit 1
+fi
 
 REMOTE_SHA="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
 [[ -n "$REMOTE_SHA" ]] || { status error "Branch $BRANCH não encontrada em $REPO"; log "ERRO: branch não encontrada"; exit 1; }

@@ -2,6 +2,8 @@
 export interface Release { v: string; date: string; title: string; items: { icon: string; text: string }[] }
 
 export const RELEASES: Release[] = [
+  { v: "0.12.1-alpha", date: "2026-11-30", title: "Atualização automática mais robusta", items: [
+    { icon: "🛠", text: "A atualização não trava mais quando a pasta .git fica com dono misturado (rodar como root)" } ] },
   { v: "0.12.0-alpha", date: "2026-11-30", title: "Jogos: toque no seu instrumento", items: [
     { icon: "🎮", text: "Área de jogos (desktop › Jogos e Aprender › 🎮): Piano Fall, notas caindo estilo Tetris" },
     { icon: "🎤", text: "Toque no SEU instrumento: o microfone reconhece a nota (ou o acorde) e conta como apertar a tecla" },

@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.12.1-alpha] — 2026-11-30
+
+### Corrigido
+- Atualização automática travava com “insufficient permission for adding an object to repository database .git/objects” quando a atualização era rodada como root (arquivos do .git ficavam com dono root). Agora, rodando como root, o script devolve o .git ao dono da aplicação; rodando como o usuário do serviço, mostra no painel o comando exato que resolve.
+
 ## [0.12.0-alpha] — 2026-11-30
 
 ### Adicionado — área de jogos de aprendizagem
