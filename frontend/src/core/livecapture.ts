@@ -7,6 +7,7 @@ import * as audio from "./audio";
 import { makeSeparator } from "./tuner";
 import { NoiseGate, frameVoices, Tracker, snapDur, snapToKey, PolyMode, Voice } from "./polypitch";
 import { detectKey, suggestChords } from "./analysis";
+import { regularize } from "./notation";
 import { store, newLayer } from "./store";
 import { beatsPerMeasure, Layer, Note, uid } from "./types";
 
@@ -108,7 +109,7 @@ export async function startCapture(o: CaptureOpts = {}): Promise<Capture> {
   const tonic = ((((s.keySig ?? 0) * 7) % 12) + 12) % 12;
   const scale = cp.snapKey ? [0, 2, 4, 5, 7, 9, 11].map((x) => (x + tonic) % 12) : null;
   let split = 60; // dó central: abaixo vai para a mão esquerda
-  const add = (pitch: number, onT: number, offT: number, vel: number, extra: { cluster?: number; label?: string; inst?: string; cents?: number } = {}) => {
+  const add = (pitch: number, onT: number, offT: number, vel: number, extra: { cluster?: number; label?: string; inst?: string; cents?: number; art?: boolean } = {}) => {
     if (!o.clock && beatAt(offT) < fromBeat) return;
     const st = q(beatAt(onT));
     // duração real → figura (inclui pontuadas: 0,75 · 1,5 · 3)
@@ -116,7 +117,7 @@ export async function startCapture(o: CaptureOpts = {}): Promise<Capture> {
     const p2 = snapToKey(pitch, extra.cents ?? 0, scale);
     const staff: "treble" | "bass" = cp.hands === "auto" && p2 < split ? "bass" : "treble";
     const lid = extra.cluster || staff === "bass" ? layerFor(extra.cluster ?? 0, staff, extra.label, extra.inst) : layer.id;
-    const n: Note = { id: uid(), pitch: p2, start: st, dur, vel };
+    const n: Note = { id: uid(), pitch: p2, start: st, dur, vel, ...(extra.art !== undefined ? { art: extra.art } : {}) };
     store.mutate((sc) => { const l = sc.layers.find((x) => x.id === lid); if (l) l.notes.push(n); sc.measures = Math.max(sc.measures, Math.ceil((st + dur) / bpm)); while (sc.chords.length < sc.measures) sc.chords.push([]); }, "capture-note");
     o.onNote?.(n);
   };
@@ -134,8 +135,9 @@ export async function startCapture(o: CaptureOpts = {}): Promise<Capture> {
         store.mutate((sc) => { for (const m of empty) if (sug[m]?.length) sc.chords[m] = sug[m]; }, "harmonize");
       }
     }
-    // camadas vazias da captura somem
+    // escrita coerente: nota longa vira uma nota só (ponto/ligadura), ritmo provável, alturas na tonalidade
     const ids = new Set(layers.values());
+    store.mutate((sc) => { for (const l of sc.layers) if (ids.has(l.id) && l.notes.length) l.notes = regularize(l.notes, { bpm, scale: scale ?? [0, 2, 4, 5, 7, 9, 11].map((x) => (x + tonic) % 12) }); }, "capture-tidy");
     store.mutate((sc) => { sc.layers = sc.layers.filter((l) => !ids.has(l.id) || l.notes.length || l.id === layer.id); }, "capture-end");
     void t0Beat;
   };
@@ -177,7 +179,7 @@ export async function startCapture(o: CaptureOpts = {}): Promise<Capture> {
       const cl = cp.orchestra ? tn.cluster ?? 0 : 0;
       const tb = cp.orchestra ? tracker.clusters[cl]?.timbre ?? tn.timbre : tn.timbre;
       lastTimbre = tn.timbre?.label ?? lastTimbre;
-      add(tn.midi, tn.t0, tn.t1, Math.round(50 + lvl * 70), { cluster: cl, label: tb?.label, inst: cp.orchestra ? tb?.instrument : undefined, cents });
+      add(tn.midi, tn.t0, tn.t1, Math.round(50 + lvl * 70), { cluster: cl, label: tb?.label, inst: cp.orchestra ? tb?.instrument : undefined, cents, art: tn.art });
     }, { orchestra: cp.orchestra, minFrames: cp.notes === "mono" ? 3 : 2, missFrames: 3 });
     let lastTimbre = "";
     timer = window.setInterval(() => {

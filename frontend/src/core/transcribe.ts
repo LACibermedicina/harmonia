@@ -6,6 +6,7 @@ import { startTask, updateTask, Task } from "./tasks";
 import { transcribeLocal, transcribeLocalPoly } from "./localtranscribe";
 import * as audio from "./audio";
 import { toast } from "./ui";
+import { regularize } from "./notation";
 
 export interface TranscribeOpts {
   name: string; label?: string; mode?: "melody" | "both" | "harmony"; separate?: boolean; lyrics?: boolean; expected_lyrics?: string;
@@ -33,7 +34,23 @@ async function local(buf: AudioBuffer, o: TranscribeOpts, t: Task, why: string) 
 }
 
 /** Transcreve um AudioBuffer (trecho a..b em segundos). Devolve o mesmo formato do servidor. */
+/** Escrita coerente em todas as transcrições: notas longas inteiras, ritmo provável, alturas na tonalidade. */
+export function tidyResult(r: any, timeSig: [number, number]) {
+  if (!r?.layers) return r;
+  const ts = (r.timeSig as [number, number]) || timeSig, bpm = (ts[0] * 4) / ts[1];
+  const fifths = typeof r.keySig === "number" ? r.keySig : 0;
+  let tonic = ((((fifths * 7) % 12) + 12) % 12);
+  if (r.key && typeof r.key.tonic === "number") tonic = r.key.mode === "minor" ? (r.key.tonic + 3) % 12 : r.key.tonic;
+  const scale = [0, 2, 4, 5, 7, 9, 11].map((x) => (x + tonic) % 12);
+  for (const l of r.layers) if (l.kind !== "recording" && l.notes?.length) l.notes = regularize(l.notes, { bpm, scale, mono: l.kind === "harmony" ? false : undefined });
+  return r;
+}
+
 export async function transcribeBuffer(buf: AudioBuffer, o: TranscribeOpts): Promise<any> {
+  return tidyResult(await transcribeRaw(buf, o), o.timeSig);
+}
+
+async function transcribeRaw(buf: AudioBuffer, o: TranscribeOpts): Promise<any> {
   const t = startTask("transcribe_audio", o.label ?? `Transcrição — ${o.name}`);
   updateTask(t, { open: o.open, retry: o.retry });
   // acordes / vários instrumentos: o servidor leve é monofônico → análise polifônica aqui mesmo

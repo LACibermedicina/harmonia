@@ -206,7 +206,7 @@ export async function transcribeLocalPoly(buf: AudioBuffer, o: LocalOpts & { not
     const cl = o.orchestra ? n.cluster ?? 0 : 0;
     const k = `${cl}:${bass ? "b" : "t"}`;
     if (!groups.has(k)) groups.set(k, { notes: [], cluster: cl, bass });
-    groups.get(k)!.notes.push({ pitch: n.midi, start, dur, vel: Math.round(60 + Math.min(1, Math.sqrt(n.sal) * 6) * 50) });
+    groups.get(k)!.notes.push({ pitch: n.midi, start, dur, vel: Math.round(60 + Math.min(1, Math.sqrt(n.sal) * 6) * 50), art: n.art });
   }
   const all = [...groups.values()].flatMap((x) => x.notes);
   P(92, "Tom e acordes");

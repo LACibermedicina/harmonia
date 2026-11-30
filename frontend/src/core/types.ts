@@ -7,6 +7,7 @@ export interface Note {
   vel?: number;
   lyric?: string | null;
   effect?: string | null; // vibrato | glissando | falsetto | staccato | fermata
+  art?: boolean;          // captada: ataque novo (true) ou continuação da mesma nota (false) — guia a junção
 }
 
 export type LayerKind = "melody" | "harmony" | "voice" | "bass" | "omr" | "recording";

@@ -36,7 +36,7 @@ import { connectPresence, onPresence, online as onlineUsers, isConnected, status
 import { setToken } from "./core/api";
 import { startTour, TOURS } from "./modules/tour";
 
-const VERSION = "0.12.1-alpha";
+const VERSION = "0.13.0-alpha";
 
 const APPS: Record<string, AppDef> = {
   compose: { id: "compose", title: t("compose"), icon: ICONS.compose, width: Math.max(560, Math.min(1220, innerWidth - 24 - 312 - 24)), height: Math.max(520, innerHeight - 150), x: 16, y: 44, mount: mountScoreEditor },

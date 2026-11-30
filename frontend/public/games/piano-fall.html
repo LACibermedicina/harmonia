@@ -233,6 +233,29 @@
     .hx-lyrics i { font-style: normal; color: #e2e8f0; }
     #hx-mic.on { background: #be123c; color: #fff; border-color: #fb7185; box-shadow: 0 0 12px rgba(244,63,94,.6); }
     .key-mic { box-shadow: inset 0 0 0 3px #f472b6 !important; }
+    .hx-mon { display: none; }
+    .hx-settings { position: absolute; right: 12px; top: 12px; z-index: 20; width: 300px; max-height: calc(100% - 24px); overflow: auto; background: rgba(15,23,42,.97); border: 1px solid rgba(99,102,241,.5); border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 20px 50px rgba(0,0,0,.55); animation: hxIn .2s ease-out; }
+    @keyframes hxIn { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+    .hx-set-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; } .hx-set-h b { color: #e2e8f0; } .hx-set-h small { flex: 1; color: #a5b4fc; font-size: 11px; }
+    .hx-set-h button { width: 26px; height: 26px; border-radius: 8px; background: #1e293b; color: #cbd5e1; }
+    .hx-set-g { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid rgba(148,163,184,.15); font-size: 12px; color: #cbd5e1; }
+    .hx-set-g > small { color: #94a3b8; text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+    .hx-set-g label { display: flex; align-items: center; gap: 6px; }
+    .hx-set-g select, .hx-set-g button:not(.hx-mini) { width: 100%; }
+    .hx-eq { display: grid !important; grid-template-columns: 58px 1fr 44px; } .hx-eq output { font: 600 11px 'JetBrains Mono', monospace; color: #67e8f9; text-align: right; }
+    .hx-eq input[type=range] { accent-color: #22d3ee; }
+    .hx-mini { align-self: flex-start; font-size: 11px; padding: 3px 8px; border-radius: 8px; background: #1e293b; color: #a5b4fc; }
+    .hx-ib { display: inline-flex; align-items: center; gap: 6px; }
+    /* ícones animados */
+    .hx-logo { animation: hxBob 2.2s ease-in-out infinite; } @keyframes hxBob { 50% { transform: translateY(-2px) rotate(-6deg); } }
+    .hx-gear-ic { display: inline-block; font-size: 15px; transition: transform .6s; } #hx-gear:hover .hx-gear-ic, #hx-gear.on .hx-gear-ic { transform: rotate(180deg); }
+    #hx-gear.on { background: #312e81; border-color: #818cf8; }
+    .hx-ear { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; } .hx-ear i { width: 3px; height: 4px; border-radius: 2px; background: #6ee7b7; }
+    #hx-listen.on .hx-ear i { animation: hxEq .6s ease-in-out infinite alternate; } #hx-listen.on .hx-ear i:nth-child(2) { animation-delay: .2s; } #hx-listen.on .hx-ear i:nth-child(3) { animation-delay: .4s; }
+    @keyframes hxEq { to { height: 12px; } }
+    #hx-listen.on { background: #065f46; color: #d1fae5; border-color: #34d399; }
+    .hx-mic-ic { position: relative; width: 12px; height: 14px; display: inline-block; } .hx-mic-ic b { position: absolute; left: 3px; top: 0; width: 6px; height: 9px; border-radius: 3px; background: currentColor; } .hx-mic-ic::after { content: ""; position: absolute; left: 1px; top: 4px; width: 10px; height: 7px; border: 1.6px solid currentColor; border-top: 0; border-radius: 0 0 6px 6px; }
+    #hx-mic.on .hx-mic-ic { animation: hxPulse 1s ease-in-out infinite; } @keyframes hxPulse { 50% { transform: scale(1.25); filter: drop-shadow(0 0 4px #fda4af); } }
   </style>
 </head>
 <body>
@@ -243,7 +266,7 @@
     <div class="flex items-center gap-3">
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5 text-white hx-logo" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
           </svg>
         </div>
@@ -292,11 +315,12 @@
       <!-- harmonIA: instrumento, entrada pelo microfone e oitava -->
       <select id="hx-inst" aria-label="Instrumento para praticar" title="Instrumento: muda o timbre, a dica de digitação e como o microfone reconhece as notas" class="bg-slate-800/95 text-slate-100 text-xs sm:text-sm font-medium rounded-lg pl-2.5 pr-7 py-1.5 border border-slate-700 cursor-pointer">
         <option value="piano">🎹 Piano</option><option value="guitar">🎸 Violão</option><option value="eguitar">🎸 Guitarra</option><option value="bass">🎸 Baixo</option>
-        <option value="violin">🎻 Violino</option><option value="cello">🎻 Violoncelo</option><option value="flute">🪈 Flauta</option><option value="sax">🎷 Saxofone</option>
+        <option value="violin">🎻 Violino</option><option value="cello">🎻 Violoncelo</option><option value="flute">🪈 Flauta</option><option value="clarinet">🎶 Clarinete</option><option value="sax">🎷 Saxofone</option>
         <option value="trumpet">🎺 Trompete</option><option value="voice">🎤 Voz (aguda)</option><option value="voice-low">🎙 Voz (grave)</option>
       </select>
-      <button id="hx-mic" title="Tocar no seu instrumento: o microfone reconhece a nota e conta como se você apertasse a tecla" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-rose-300 transition">🎤 Microfone: desligado</button>
-      <label class="text-[11px] text-slate-300 flex items-center gap-1" title="Aceita a nota certa em qualquer oitava (útil para voz, violão, baixo…)"><input id="hx-oct" type="checkbox" checked class="accent-cyan-400"> qualquer oitava</label>
+      <button id="hx-mic" title="Tocar no seu instrumento: o microfone reconhece a nota e conta como se você apertasse a tecla" class="hx-ib px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-rose-300 transition"><span class="hx-mic-ic" aria-hidden="true"><b></b></span> <span id="hx-mic-t">Tocar no instrumento</span></button>
+      <button id="hx-listen" title="Ouvir a música: o jogo toca as notas sozinho (com o timbre do instrumento)" class="hx-ib px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 transition"><span class="hx-ear" aria-hidden="true"><i></i><i></i><i></i></span> Ouvir</button>
+      <button id="hx-gear" title="Ajustes: modo, velocidade, rótulos, oitava, tom guia e equalização" class="hx-ib px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"><span class="hx-gear-ic" aria-hidden="true">⚙</span></button>
 
       <!-- Botão Alternar Rótulos -->
       <button id="toggle-labels-btn" title="Alternar Rótulos das Teclas (Dó-Ré-Mi / C-D-E / Teclado PC)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition">
@@ -349,9 +373,24 @@
     <!-- harmonIA: dica de digitação, letra (karaokê) e trilha de afinação -->
     <div id="hx-coach" class="hx-card hidden"><div class="hx-coach-t" id="hx-coach-t">Próxima nota</div><div id="hx-coach-big" class="hx-big">—</div><div id="hx-finger"></div></div>
     <div id="hx-pitch" class="hx-pitch hidden"><canvas id="hx-pitch-cv"></canvas><div class="hx-readout" id="hx-readout">—</div>
-      <label class="hx-mon"><input id="hx-monitor" type="checkbox" checked class="accent-cyan-400"> 🔊 ouvir minha afinação como tom</label>
-      <label class="hx-mon"><input id="hx-guide" type="checkbox" class="accent-cyan-400"> 🎯 tom guia da próxima nota</label></div>
+</div>
     <div id="hx-lyrics" class="hx-lyrics hidden"></div>
+    <!-- harmonIA: ajustes (só aparecem quando pedidos) -->
+    <aside id="hx-settings" class="hx-settings hidden" aria-label="Ajustes do jogo">
+      <div class="hx-set-h"><b>⚙ Ajustes</b><small id="hx-preset">pré-configurado para Piano</small><button id="hx-set-x" aria-label="Fechar ajustes">✕</button></div>
+      <div class="hx-set-g" id="hx-slot-game"><small>Jogo</small></div>
+      <div class="hx-set-g" id="hx-slot-input"><small>Microfone e notas</small>
+        <label><input id="hx-oct" type="checkbox" checked> aceitar a nota em qualquer oitava</label>
+        <label><input id="hx-monitor" type="checkbox"> 🔊 ouvir minha afinação como tom (voz)</label>
+        <label><input id="hx-guide" type="checkbox"> 🎯 tom guia da próxima nota</label>
+        <label><input id="hx-hitsound" type="checkbox" checked> 🎹 tocar o som da nota ao acertar (teclado/MIDI)</label></div>
+      <div class="hx-set-g"><small>Som · equalização</small>
+        <label class="hx-eq">Volume <input id="hx-vol" type="range" min="0" max="100" value="80"></label>
+        <label class="hx-eq">Graves <input id="hx-eq-l" type="range" min="-12" max="12" value="0"><output>0 dB</output></label>
+        <label class="hx-eq">Médios <input id="hx-eq-m" type="range" min="-12" max="12" value="0"><output>0 dB</output></label>
+        <label class="hx-eq">Agudos <input id="hx-eq-h" type="range" min="-12" max="12" value="0"><output>0 dB</output></label>
+        <button id="hx-eq-reset" class="hx-mini">restaurar som do instrumento</button></div>
+    </aside>
 
     <!-- Banner Flutuante de Instrução / Pausa -->
     <div id="overlay-banner" class="absolute inset-0 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm z-10 p-4">

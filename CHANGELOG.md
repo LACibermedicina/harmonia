@@ -2,6 +2,22 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.13.0-alpha] — 2026-11-30
+
+### Corrigido — notas longas na captura e na transcrição
+- Uma nota sustentada não vira mais várias figuras picadas: os fragmentos da mesma altura são unidos quando são **continuação** da nota (o captador agora distingue continuação de **ataque novo** — notas repetidas de verdade continuam separadas).
+- **Ritmo mais provável**: início quantizado com custo métrico (cabeça do compasso e do tempo primeiro, semicolcheia só quando o erro compensa); fim encosta na próxima nota (legato) quando o respiro é curto; sem sobreposição na melodia.
+- **Coerência com a tonalidade**: notas curtíssimas fora da escala entre notas da escala vão para a nota vizinha da escala; “piscadas” e erros de oitava isolados são corrigidos.
+- **Escrita**: a duração vira figura simples, **pontuada** ou **soma ligada**; a pauta agora desenha **ligaduras**, inclusive quando a nota atravessa a barra de compasso ou continua na linha seguinte (sem repetir o acidente).
+- Vale para a gravação pelo microfone, transcrição de áudio (servidor e navegador), polifônica e orquestra.
+
+### Alterado — jogo mais simples
+- Cabeçalho do jogo só com o essencial: música, instrumento, **Tocar no instrumento**, **👂 Ouvir**, ⚙, iniciar e reiniciar. Modo, velocidade, rótulos, oitava, tom guia, som ao acertar e **equalização** (volume, graves, médios, agudos) ficam no **⚙ Ajustes**, que só aparece quando pedido.
+- **Pré-configuração por instrumento** (oitava livre, tom guia, monitor da voz, rótulos e equalização adequados); a equalização fica salva por instrumento.
+- **👂 Ouvir**: o jogo toca a música sozinho com o timbre do instrumento (sem contar pontos).
+- **Clarinete** (em Si♭: mostra a nota escrita, posição aproximada, garganta e chave de registro).
+- **Ícones animados**: blocos caindo no ícone de Jogos, microfone pulsando, ondas no Ouvir, engrenagem girando, logo do jogo em movimento.
+
 ## [0.12.1-alpha] — 2026-11-30
 
 ### Corrigido

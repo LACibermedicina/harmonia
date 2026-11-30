@@ -150,7 +150,8 @@ export function snapToKey(midi: number, cents: number, scale: number[] | null) {
   return midi;
 }
 
-export interface TrackedNote { midi: number; t0: number; t1: number; sal: number; harm: number[]; frames: number; level0: number; levelEnd: number; cents: number[]; cluster?: number; timbre?: TimbreGuess }
+export interface TrackedNote { midi: number; t0: number; t1: number; sal: number; harm: number[]; frames: number; level0: number; levelEnd: number; cents: number[]; cluster?: number; timbre?: TimbreGuess;
+  /** ataque novo (nota repetida de verdade) — ou só a continuação de uma nota que "sumiu" por instantes */ art?: boolean }
 interface Active { n: TrackedNote; seen: number; miss: number; peak: number; trough: number }
 export interface Cluster { id: number; fv: number[]; count: number; timbre: TimbreGuess }
 
@@ -171,7 +172,7 @@ export class Tracker {
       if (a) {
         // reataque: o volume volta a subir muito → nota repetida
         // (compara com o vale desde o último pico: a janela longa faz o volume subir aos poucos)
-        if (a.n.frames > 5 && v.sal > a.trough * 2.2 && v.sal > a.peak * 0.55 && a.trough < a.peak * 0.6) { this.finish(key, t); this.start(v, t); continue; }
+        if (a.n.frames > 8 && v.sal > a.trough * 3 && v.sal > a.peak * 0.6 && a.trough < a.peak * 0.4) { this.finish(key, t); this.start(v, t, true); continue; }
         a.trough = Math.min(a.trough, v.sal);
         a.miss = 0; a.n.t1 = t; a.n.frames++; a.n.levelEnd = v.sal; if (v.sal > a.peak) { a.peak = v.sal; a.trough = v.sal; } a.n.cents.push(v.cents);
         a.n.harm = a.n.harm.map((x, i) => x * 0.85 + (v.harm[i] || 0) * 0.15);
@@ -184,13 +185,18 @@ export class Tracker {
     for (const k of [...this.pending.keys()]) if (!voices.some((v) => v.midi === k)) this.pending.delete(k);
     for (const [k, a] of [...this.active]) if (!here.has(k) && ++a.miss >= missF) this.finish(k, a.n.t1 + 0.02);
   }
-  private start(v: Voice, t: number) {
-    this.active.set(v.midi, { n: { midi: v.midi, t0: t, t1: t, sal: v.sal, harm: [...v.harm], frames: 1, level0: v.sal, levelEnd: v.sal, cents: [v.cents] }, seen: 1, miss: 0, peak: v.sal, trough: v.sal });
+  private lastEnd = new Map<number, { t: number; level: number }>();
+  private start(v: Voice, t: number, reattack = false) {
+    // articulada = reataque detectado, silêncio longo antes, ou volume que salta em relação ao fim da anterior
+    const last = this.lastEnd.get(v.midi);
+    const art = reattack || !last || t - last.t > 0.25 || v.sal > last.level * 1.8;
+    this.active.set(v.midi, { n: { midi: v.midi, t0: t, t1: t, sal: v.sal, harm: [...v.harm], frames: 1, level0: v.sal, levelEnd: v.sal, cents: [v.cents], art }, seen: 1, miss: 0, peak: v.sal, trough: v.sal });
   }
   private finish(k: number, t: number) {
     const a = this.active.get(k); if (!a) return;
     this.active.delete(k);
     a.n.t1 = Math.max(a.n.t1, t);
+    this.lastEnd.set(k, { t: a.n.t1, level: a.n.levelEnd });
     const dur = Math.max(0.03, a.n.t1 - a.n.t0);
     const decay = a.peak > 0 && a.n.levelEnd > 0 ? (20 * Math.log10(a.peak / a.n.levelEnd)) / dur : 0;
     const cs = a.n.cents; const mean = cs.reduce((x, y) => x + y, 0) / cs.length;

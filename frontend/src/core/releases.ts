@@ -2,6 +2,12 @@
 export interface Release { v: string; date: string; title: string; items: { icon: string; text: string }[] }
 
 export const RELEASES: Release[] = [
+  { v: "0.13.0-alpha", date: "2026-11-30", title: "Notas longas escritas do jeito certo + jogo mais limpo", items: [
+    { icon: "𝅗𝅥", text: "Captura e transcrição: nota longa vira UMA nota (pontuada ou ligada), não várias figurinhas" },
+    { icon: "🎯", text: "Ritmo mais provável (cabeça do tempo primeiro), legato e alturas na tonalidade" },
+    { icon: "⁀", text: "Ligaduras desenhadas na partitura, inclusive entre compassos e linhas" },
+    { icon: "👂", text: "Jogo: ouvir a música, equalização e ajustes só no ⚙" },
+    { icon: "🎶", text: "Clarinete no jogo e ícones animados" } ] },
   { v: "0.12.1-alpha", date: "2026-11-30", title: "Atualização automática mais robusta", items: [
     { icon: "🛠", text: "A atualização não trava mais quando a pasta .git fica com dono misturado (rodar como root)" } ] },
   { v: "0.12.0-alpha", date: "2026-11-30", title: "Jogos: toque no seu instrumento", items: [

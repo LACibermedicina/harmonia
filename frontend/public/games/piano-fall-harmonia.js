@@ -23,7 +23,7 @@
     bass: { name: "Baixo", shift: 24, timbre: "bass", strings: [28, 33, 38, 43], sn: ["Mi", "Lá", "Ré", "Sol"] },
     violin: { name: "Violino", shift: 0, timbre: "bow", bowed: [55, 62, 69, 76], sn: ["Sol", "Ré", "Lá", "Mi"] },
     cello: { name: "Violoncelo", shift: 12, timbre: "bow", bowed: [36, 43, 50, 57], sn: ["Dó", "Sol", "Ré", "Lá"] },
-    flute: { name: "Flauta", shift: 0, timbre: "flute", wind: "flute" }, sax: { name: "Saxofone", shift: 0, timbre: "reed", wind: "sax" },
+    flute: { name: "Flauta", shift: 0, timbre: "flute", wind: "flute" }, clarinet: { name: "Clarinete (Si♭)", shift: 0, timbre: "clar", wind: "clarinet", transpose: 2 }, sax: { name: "Saxofone", shift: 0, timbre: "reed", wind: "sax" },
     trumpet: { name: "Trompete", shift: 0, timbre: "brass" }, voice: { name: "Voz (aguda)", shift: 0, timbre: "voice", voice: true },
     "voice-low": { name: "Voz (grave)", shift: 12, timbre: "voice", voice: true },
   };
@@ -35,6 +35,7 @@
   let silent = false; // notas vindas do microfone não tocam o sintetizador (evita realimentação)
   synth.playNote = function (midi, velocity = 0.85) {
     if (silent) return;
+    if (!listening && !$("hx-hitsound").checked) return;
     if (inst.timbre === "piano") return origPlay(midi, velocity);
     this.init();
     if (this.activeVoices.has(midi)) this.stopNote(midi, true);
@@ -42,15 +43,16 @@
     const g = c.createGain(), flt = c.createBiquadFilter(); flt.type = "lowpass";
     const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), g2 = c.createGain(), g3 = c.createGain();
     const T = inst.timbre;
-    o1.type = { pluck: "triangle", bass: "triangle", bow: "sawtooth", flute: "sine", reed: "square", brass: "sawtooth", voice: "sawtooth" }[T] || "triangle";
+    o1.type = { pluck: "triangle", bass: "triangle", bow: "sawtooth", flute: "sine", reed: "square", clar: "square", brass: "sawtooth", voice: "sawtooth" }[T] || "triangle";
     o2.type = T === "voice" ? "sawtooth" : "sine"; o3.type = "sine";
     o1.frequency.value = f; o2.frequency.value = T === "voice" ? f * 1.004 : f * 2; o3.frequency.value = 5.5; // o3 = vibrato
     g2.gain.value = T === "voice" ? 0.6 : 0.18; g3.gain.value = ["bow", "flute", "voice"].includes(T) ? f * 0.006 : 0;
     o3.connect(g3).connect(o1.frequency);
-    flt.frequency.value = { pluck: f * 5, bass: 900, bow: 3200, flute: 2500, reed: 1800, brass: 2600, voice: 1400 }[T] || 3000;
+    flt.frequency.value = { pluck: f * 5, bass: 900, bow: 3200, flute: 2500, reed: 1800, clar: 1300, brass: 2600, voice: 1400 }[T] || 3000;
+    if (T === "clar") g2.gain.value = 0.04; // clarinete: harmônicos pares fracos (som "oco")
     if (T === "voice") { const fm = c.createBiquadFilter(); fm.type = "peaking"; fm.frequency.value = 800; fm.gain.value = 10; fm.Q.value = 2; flt.connect(fm); fm.connect(g); } else flt.connect(g);
-    const v = Math.max(0.1, velocity) * (T === "reed" ? 0.35 : 0.6);
-    const att = { pluck: 0.005, bass: 0.01, bow: 0.09, flute: 0.06, reed: 0.03, brass: 0.04, voice: 0.08 }[T] || 0.02;
+    const v = Math.max(0.1, velocity) * (T === "reed" || T === "clar" ? 0.35 : 0.6);
+    const att = { pluck: 0.005, bass: 0.01, bow: 0.09, flute: 0.06, reed: 0.03, clar: 0.04, brass: 0.04, voice: 0.08 }[T] || 0.02;
     g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(v, now + att);
     if (T === "pluck" || T === "bass") g.gain.exponentialRampToValueAtTime(0.001, now + (T === "bass" ? 2.2 : 1.6));
     else g.gain.setTargetAtTime(v * 0.75, now + att, 0.3);
@@ -115,6 +117,15 @@
       return fretSvg(inst.bowed, inst.sn, { s: best.i, fr: best.d <= 2 ? (best.d ? 1 : 0) : best.d <= 4 ? 2 : best.d === 5 ? 3 : 4 }) + `<div class="hx-finger-txt">corda <b>${inst.sn[best.i]}</b> · <b>${dedo}</b> (1ª posição)</div>`;
     }
     if (instId === "trumpet") { const v = trumpetValves(real); return `<svg viewBox="0 0 196 40">${[0, 1, 2].map((i) => `<rect x="${50 + i * 36}" y="6" width="24" height="28" rx="8" fill="${v.split("+").includes(String(i + 1)) ? "#22d3ee" : "#1e293b"}" stroke="#94a3b8"/><text x="${62 + i * 36}" y="25" font-size="12" text-anchor="middle" fill="#e2e8f0">${i + 1}</text>`).join("")}</svg><div class="hx-finger-txt">pistos <b>${v === "0" ? "nenhum (aberto)" : v}</b></div>`; }
+    if (inst.wind === "clarinet") {
+      const w = real + 2; // clarinete em Si♭: escrito = som real + 2 semitons
+      const CL = { 7: "aberto (nenhum)", 5: "polegar", 4: "polegar · L1", 2: "polegar · L1 L2", 0: "polegar · L1 L2 L3", 11: "polegar · L1 L2 L3 · R1", 9: "polegar · L1 L2 L3 · R1 R2", 6: "polegar · L1 (chave lateral)", 1: "polegar · L1 L2 · chave lateral", 3: "polegar · L1 L2 L3 · R1 R2 R3 (chave Ré♯)", 10: "polegar · L1 L2 L3 · R1 (chave lateral)", 8: "polegar · L1 L2 L3 · R1 R2 R3 (chave Sol♯)" };
+      let d, reg = "";
+      if (w >= 71) { d = CL[(((w - 19) % 12) + 12) % 12] || "—"; reg = " + chave de registro (clarim: 12ª acima)"; }
+      else if (w >= 68) d = { 68: "chave do Sol♯ (garganta)", 69: "chave do Lá (garganta)", 70: "chave do Lá + chave de registro" }[w];
+      else d = CL[((w % 12) + 12) % 12] || "—";
+      return windSvg(d) + `<div class="hx-finger-txt">escrito <b>${nm(w)}</b> (Si♭) · <b>${d}</b>${reg} <span style="color:#94a3b8">· aprox.</span></div>`;
+    }
     if (inst.wind) { const d = WIND[inst.wind][pc] || "—"; return windSvg(d) + `<div class="hx-finger-txt">posição aprox.: <b>${d}</b></div>`; }
     return "";
   }
@@ -233,9 +244,9 @@
   }
   $("hx-mic").addEventListener("click", async () => {
     const b = $("hx-mic");
-    if (mic) { mic.stop(); mic = null; b.classList.remove("on"); b.textContent = "🎤 Microfone: desligado"; layout(); return; }
-    try { mic = await startMic(); b.classList.add("on"); b.textContent = "🎤 Microfone: ouvindo"; layout(); }
-    catch (e) { b.textContent = "🎤 Sem permissão do microfone"; }
+    if (mic) { mic.stop(); mic = null; b.classList.remove("on"); $("hx-mic-t").textContent = "Tocar no instrumento"; layout(); return; }
+    try { mic = await startMic(); b.classList.add("on"); $("hx-mic-t").textContent = "Ouvindo seu " + (inst.voice ? "canto" : "instrumento"); layout(); }
+    catch (e) { $("hx-mic-t").textContent = "Sem permissão do microfone"; }
   });
 
   // ------------------------------------------------------------------ trilha de afinação (ondas)
@@ -335,6 +346,98 @@
     addSong("harmonia", { title: s.title || "Minha composição", bpm: s.bpm || 96, notes: s.notes }, e.data.select !== false);
     if (s.instrument && INST[s.instrument]) { $("hx-inst").value = s.instrument; $("hx-inst").dispatchEvent(new Event("change")); }
   });
+  // ------------------------------------------------------------------ ajustes só quando pedidos
+  const slot = $("hx-slot-game");
+  [["Modo", "mode-select"], ["Velocidade", "speed-select"], ["Rótulos das teclas", "toggle-labels-btn"]].forEach(([lb, id]) => {
+    const el = $(id); if (!el) return; const w = document.createElement("label"); w.style.display = "grid"; w.style.gap = "3px";
+    const t = document.createElement("span"); t.textContent = lb; t.style.color = "#94a3b8"; w.append(t, el); slot.append(w);
+  });
+  const drawer = $("hx-settings"), gear = $("hx-gear");
+  const setDrawer = (on) => { drawer.classList.toggle("hidden", !on); gear.classList.toggle("on", on); };
+  gear.addEventListener("click", () => setDrawer(drawer.classList.contains("hidden")));
+  $("hx-set-x").addEventListener("click", () => setDrawer(false));
+
+  // ------------------------------------------------------------------ equalização
+  let eq = null;
+  function ensureEq() {
+    synth.init();
+    if (eq) return eq;
+    const c = synth.ctx;
+    const lo = c.createBiquadFilter(); lo.type = "lowshelf"; lo.frequency.value = 250;
+    const mid = c.createBiquadFilter(); mid.type = "peaking"; mid.frequency.value = 1200; mid.Q.value = 0.9;
+    const hi = c.createBiquadFilter(); hi.type = "highshelf"; hi.frequency.value = 4000;
+    const out = c.createGain(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6;
+    try { synth.masterGain.disconnect(); } catch (e) { /* */ }
+    synth.masterGain.connect(lo); lo.connect(mid); mid.connect(hi); hi.connect(comp); comp.connect(out); out.connect(c.destination);
+    eq = { lo, mid, hi, out };
+    applyEq(); return eq;
+  }
+  function applyEq() {
+    if (!eq) return;
+    eq.lo.gain.value = +$("hx-eq-l").value; eq.mid.gain.value = +$("hx-eq-m").value; eq.hi.gain.value = +$("hx-eq-h").value;
+    eq.out.gain.value = (+$("hx-vol").value / 100) * 1.2;
+    ["hx-eq-l", "hx-eq-m", "hx-eq-h"].forEach((id) => { const o = $(id).nextElementSibling; if (o) o.textContent = `${+$(id).value > 0 ? "+" : ""}${$(id).value} dB`; });
+    try { localStorage.setItem("harmonia.game.eq." + instId, JSON.stringify(["hx-eq-l", "hx-eq-m", "hx-eq-h", "hx-vol"].map((id) => +$(id).value))); } catch (e) { /* */ }
+  }
+  ["hx-eq-l", "hx-eq-m", "hx-eq-h", "hx-vol"].forEach((id) => $(id).addEventListener("input", () => { ensureEq(); applyEq(); }));
+  document.addEventListener("pointerdown", () => ensureEq(), { once: true });
+  document.addEventListener("keydown", () => ensureEq(), { once: true });
+
+  // ------------------------------------------------------------------ pré-configuração por instrumento
+  // (o comportamento mais adequado já vem ligado; os ajustes ficam no ⚙)
+  const PRESET = {
+    piano: { oct: false, monitor: false, guide: false, hit: true, labels: "both", eq: [0, 0, 0] },
+    guitar: { oct: true, monitor: false, guide: false, hit: true, labels: "pt", eq: [2, 0, 2] }, eguitar: { oct: true, monitor: false, guide: false, hit: true, labels: "pt", eq: [0, 2, 3] },
+    bass: { oct: true, monitor: false, guide: false, hit: true, labels: "pt", eq: [6, 0, -4] },
+    violin: { oct: true, monitor: false, guide: true, hit: false, labels: "pt", eq: [-2, 2, 2] }, cello: { oct: true, monitor: false, guide: true, hit: false, labels: "pt", eq: [3, 1, -2] },
+    flute: { oct: true, monitor: false, guide: true, hit: false, labels: "pt", eq: [-3, 1, 2] }, clarinet: { oct: true, monitor: false, guide: true, hit: false, labels: "pt", eq: [1, 2, -1] },
+    sax: { oct: true, monitor: false, guide: true, hit: false, labels: "pt", eq: [0, 3, 0] }, trumpet: { oct: true, monitor: false, guide: true, hit: false, labels: "pt", eq: [-2, 3, 1] },
+    voice: { oct: true, monitor: true, guide: true, hit: false, labels: "pt", eq: [-2, 3, 1] }, "voice-low": { oct: true, monitor: true, guide: true, hit: false, labels: "pt", eq: [2, 2, -1] },
+  };
+  function applyPreset(id) {
+    const p = PRESET[id] || PRESET.piano;
+    $("hx-oct").checked = p.oct; $("hx-monitor").checked = p.monitor; $("hx-guide").checked = p.guide; $("hx-hitsound").checked = p.hit;
+    let saved = null; try { saved = JSON.parse(localStorage.getItem("harmonia.game.eq." + id) || "null"); } catch (e) { /* */ }
+    const v = saved || [...p.eq, +$("hx-vol").value];
+    $("hx-eq-l").value = v[0]; $("hx-eq-m").value = v[1]; $("hx-eq-h").value = v[2]; if (v[3] !== undefined) $("hx-vol").value = v[3];
+    if (state.labelMode !== p.labels) { state.labelMode = p.labels; updateKeyLabelsDisplay(); }
+    $("hx-preset").textContent = `pré-configurado para ${INST[id]?.name || id}`;
+    applyEq();
+  }
+  $("hx-eq-reset").addEventListener("click", () => { try { localStorage.removeItem("harmonia.game.eq." + instId); } catch (e) { /* */ } applyPreset(instId); });
+  $("hx-inst").addEventListener("change", () => applyPreset(instId));
+
+  // ------------------------------------------------------------------ ouvir a música (o jogo toca sozinho)
+  let listening = false;
+  const playing = new Map();
+  const origUpdate = updateGame;
+  updateGame = function (dt) {
+    if (listening && state.isPlaying) {
+      const spb = 60 / bpmNow();
+      for (const n of state.fallingNotes) if (!n.hit && !n.missed && n.startBeat <= state.currentBeat) {
+        n.hit = true; n.listened = true; synth.playNote(n.midi, 0.75); state.keyElements.get(n.midi)?.classList.add("active");
+        const m = state.keyMetrics.get(n.midi); if (m) spawnParticles(m.x + m.width / 2, canvas.clientHeight - 16, m.color, 8);
+        clearTimeout(playing.get(n.midi)); playing.set(n.midi, setTimeout(() => { synth.stopNote(n.midi); state.keyElements.get(n.midi)?.classList.remove("active"); }, Math.max(120, n.duration * spb * 1000 - 40)));
+      }
+      state.waitingForInput = false;
+    }
+    return origUpdate(dt);
+  };
+  const origFinish = finishGame;
+  finishGame = function (completed) {
+    if (listening) { listening = false; $("hx-listen").classList.remove("on"); state.isPlaying = false; state.isStarted = false; updatePlayPauseUI(); loadSong(state.songKey); return; }
+    return origFinish(completed);
+  };
+  $("hx-listen").addEventListener("click", () => {
+    listening = !listening; $("hx-listen").classList.toggle("on", listening);
+    ensureEq();
+    if (listening) { overlayBanner.classList.add("hidden"); summaryModal.classList.add("hidden"); state.isStarted = true; loadSong(songSelect.value); state.isPlaying = true; state.lastFrameTime = performance.now(); updatePlayPauseUI(); }
+    else { state.isPlaying = false; updatePlayPauseUI(); loadSong(state.songKey); state.isStarted = false; }
+  });
+  // pontuação não conta no modo ouvir
+  const origHud = updateHUD; updateHUD = function () { if (listening) return; return origHud(); };
+
+  applyPreset(instId);
   if (window.parent !== window) window.parent.postMessage({ type: "harmonia:game-ready" }, location.origin);
   layout();
   setTimeout(() => { attachLyrics(); computePianoFingers(); }, 300);

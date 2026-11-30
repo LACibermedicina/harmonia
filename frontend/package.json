@@ -1,6 +1,6 @@
 {
   "name": "harmonia-web",
-  "version": "0.12.1-alpha",
+  "version": "0.13.0-alpha",
   "private": true,
   "type": "module",
   "scripts": {

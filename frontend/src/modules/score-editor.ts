@@ -19,6 +19,7 @@ import { transcribeBuffer } from "../core/transcribe";
 import { onLive, LiveState } from "../core/livecapture";
 import { toggleTuner, onTunerPanel, tunerOpen } from "./tuner";
 import { analyze, Analysis, figureName } from "../core/analysis";
+import { splitForNotation } from "../core/notation";
 import { analysisOn, explainWithMaestro } from "./study";
 import { learnMarks } from "./learn";
 import type { Win } from "../core/wm";
@@ -651,7 +652,7 @@ export function mountScoreEditor(body: HTMLElement, win: Win) {
       const staffY = l.staff === "bass" ? sys.bassY : sys.trebleY;
       const top = CLEF_TOP[cfgL.clef];
       for (const n of l.notes) {
-        if (n.start >= toBeat || n.start < fromBeat) continue;
+        if (n.start >= toBeat || n.start + n.dur <= fromBeat + 1e-6) continue; // inclui a continuação ligada de notas que vêm do sistema anterior
         drawNote(lg, n, sys, staffY, top, bpm, mW, s.keySig, l.staff, l.color, l.id, l.name);
       }
     }
@@ -660,7 +661,7 @@ export function mountScoreEditor(body: HTMLElement, win: Win) {
   function drawNote(g: SVGGElement, n: Note, sys: SysGeom, staffY: number, top: number, bpm: number, mW: number, fifths: number, staff: string, color: string, layerId = "", layerName = "") {
     const { step, letter, acc } = spell(n.pitch, fifths);
     const y = staffY + (top - step) * LS / 2;
-    const x = xOf(sys, n.start, bpm, mW);
+    const x = xOf(sys, Math.max(n.start, sys.firstMeasure * bpm), bpm, mW);
     const sel = store.selectedNotes.has(n.id);
     const live = !!layerId && liveIds.has(layerId);
     const lm = learnMarks.get(n.id);
@@ -672,27 +673,42 @@ export function mountScoreEditor(body: HTMLElement, win: Win) {
     ng.append(svg("rect", { x: Math.max(x + 4, endX - 6), y: y - 5, width: 7, height: 10, rx: 3, class: "dur-handle", "data-resize": n.id }));
     // linhas suplementares
     const bottomStep = top - 8;
-    for (let st = bottomStep - 2; st >= step; st -= 2) ng.append(svg("line", { x1: x - 8, x2: x + 10, y1: staffY + (top - st) * LS / 2, y2: staffY + (top - st) * LS / 2, class: "ledger" }));
-    for (let st = top + 2; st <= step; st += 2) ng.append(svg("line", { x1: x - 8, x2: x + 10, y1: staffY + (top - st) * LS / 2, y2: staffY + (top - st) * LS / 2, class: "ledger" }));
-    // acidente
+    if (n.start >= sys.firstMeasure * bpm) for (let st = bottomStep - 2; st >= step; st -= 2) ng.append(svg("line", { x1: x - 8, x2: x + 10, y1: staffY + (top - st) * LS / 2, y2: staffY + (top - st) * LS / 2, class: "ledger" }));
+    if (n.start >= sys.firstMeasure * bpm) for (let st = top + 2; st <= step; st += 2) ng.append(svg("line", { x1: x - 8, x2: x + 10, y1: staffY + (top - st) * LS / 2, y2: staffY + (top - st) * LS / 2, class: "ledger" }));
+    // acidente (não se repete na nota ligada)
     const ka = keyAcc(fifths)[letter];
-    if (acc !== ka) ng.append(svg("text", { x: x - 15, y: y + 4, class: "acc" }, acc === 1 ? "♯" : acc === -1 ? "♭" : "♮"));
-    const d = n.dur;
-    const base = d >= 3.99 ? 4 : d >= 1.99 ? 2 : d >= 0.99 ? 1 : d >= 0.49 ? 0.5 : 0.25;
-    const hollow = base >= 2;
-    ng.append(svg("ellipse", { cx: x + 1, cy: y, rx: 6.2, ry: 4.4, transform: `rotate(-20 ${x + 1} ${y})`, class: "head" + (hollow ? " hollow" : ""), filter: "url(#nshadow)" }));
-    if (base < 4) {
-      const up = step < top - 4; // abaixo da linha central: haste para cima
-      const sx = up ? x + 6.6 : x - 4.6;
-      const y2 = up ? y - 32 : y + 32;
-      ng.append(svg("line", { x1: sx, x2: sx, y1: y, y2, class: "stem" }));
-      const flags = base === 0.5 ? 1 : base === 0.25 ? 2 : 0;
-      for (let f = 0; f < flags; f++) {
-        const fy = y2 + (up ? f * 7 : -f * 7);
-        ng.append(svg("path", { d: up ? `M${sx} ${fy} q9 6 7 16` : `M${sx} ${fy} q9 -6 7 -16`, class: "flag" }));
+    if (acc !== ka && n.start >= sys.firstMeasure * bpm) ng.append(svg("text", { x: x - 15, y: y + 4, class: "acc" }, acc === 1 ? "♯" : acc === -1 ? "♭" : "♮"));
+    // figuras escritas: nota longa = figuras ligadas (barra de compasso / valor sem figura própria)
+    const sysFrom = sys.firstMeasure * bpm, sysTo = (sys.firstMeasure + sys.nMeasures) * bpm;
+    const segs = splitForNotation(n.start, n.dur, bpm);
+    const up = step < top - 4; // abaixo da linha central: haste para cima
+    let prevX: number | null = n.start < sysFrom ? sys.left - 4 : null;
+    segs.forEach((sg, i) => {
+      if (sg.start < sysFrom - 1e-6 || sg.start >= sysTo - 1e-6) return;
+      const sx0 = xOf(sys, sg.start, bpm, mW);
+      if (i > 0 || n.start < sysFrom) { // ledger lines das cabeças ligadas
+        for (let st = bottomStep - 2; st >= step; st -= 2) ng.append(svg("line", { x1: sx0 - 8, x2: sx0 + 10, y1: staffY + (top - st) * LS / 2, y2: staffY + (top - st) * LS / 2, class: "ledger" }));
+        for (let st = top + 2; st <= step; st += 2) ng.append(svg("line", { x1: sx0 - 8, x2: sx0 + 10, y1: staffY + (top - st) * LS / 2, y2: staffY + (top - st) * LS / 2, class: "ledger" }));
       }
-    }
-    if (Math.abs(d - base * 1.5) < 1e-3) ng.append(svg("circle", { cx: x + 12, cy: y - (step % 2 === 0 ? 3 : 0), r: 1.8, class: "dot" }));
+      const d = sg.dur;
+      const base = d >= 3.99 ? 4 : d >= 1.99 ? 2 : d >= 0.99 ? 1 : d >= 0.49 ? 0.5 : 0.25;
+      const hollow = base >= 2;
+      ng.append(svg("ellipse", { cx: sx0 + 1, cy: y, rx: 6.2, ry: 4.4, transform: `rotate(-20 ${sx0 + 1} ${y})`, class: "head" + (hollow ? " hollow" : ""), filter: "url(#nshadow)" }));
+      if (base < 4) {
+        const sx = up ? sx0 + 6.6 : sx0 - 4.6, y2 = up ? y - 32 : y + 32;
+        ng.append(svg("line", { x1: sx, x2: sx, y1: y, y2, class: "stem" }));
+        const flags = base === 0.5 ? 1 : base === 0.25 ? 2 : 0;
+        for (let f = 0; f < flags; f++) { const fy = y2 + (up ? f * 7 : -f * 7); ng.append(svg("path", { d: up ? `M${sx} ${fy} q9 6 7 16` : `M${sx} ${fy} q9 -6 7 -16`, class: "flag" })); }
+      }
+      if (Math.abs(d - base * 1.5) < 1e-3) ng.append(svg("circle", { cx: sx0 + 12, cy: y - (step % 2 === 0 ? 3 : 0), r: 1.8, class: "dot" }));
+      // ligadura até esta cabeça
+      if (prevX !== null) {
+        const ty = up ? y + 7 : y - 7, bend = up ? 7 : -7;
+        ng.append(svg("path", { d: `M${prevX + 8} ${ty} Q${(prevX + 8 + sx0 - 3) / 2} ${ty + bend} ${sx0 - 3} ${ty}`, class: "tie" }));
+      }
+      prevX = sx0;
+    });
+    if (n.start < sysFrom) { g.append(ng); return; } // só a continuação ligada neste sistema
     if (n.effect) ng.append(svg("text", { x: x - 4, y: y - 12, class: "effect" }, ({ vibrato: "∿", glissando: "↗", fermata: "𝄐", staccato: "·", falsetto: "°" } as any)[n.effect] || "✦"));
     if (n.lyric && staff === "treble") ng.append(svg("text", { x: x - 2, y: sys.trebleY + 40 + 34, class: "lyric" + (n.lyric === "_" ? " melisma" : "") }, n.lyric === "_" ? "—" : n.lyric));
     void color;
