@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Piano Fall — harmonIA · aprenda tocando seu instrumento</title>
+  <link rel="stylesheet" href="piano-fall.tailwind.css"><!-- Tailwind compilado localmente (sem depender de CDN) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090b10;
+      --panel-bg: rgba(17, 22, 34, 0.85);
+      --border-glow: rgba(99, 102, 241, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Estilização customizada da barra superior e controles */
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Estilização do Teclado Virtual de 2 Oitavas (14 teclas brancas, 10 pretas) */
+    #piano-wrapper {
+      position: relative;
+      width: 100%;
+      height: 175px;
+      min-height: 140px;
+      background: #05070a;
+      border-top: 3px solid #1e293b;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    @media (max-width: 640px) {
+      #piano-wrapper {
+        height: 145px;
+      }
+    }
+
+    .white-keys-container {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    .white-key {
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, #f1f5f9 0%, #ffffff 85%, #cbd5e1 100%);
+      border: 1px solid #94a3b8;
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      transition: transform 0.04s ease, background 0.06s ease, box-shadow 0.06s ease;
+      box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0,0,0,0.4);
+    }
+
+    .white-key:hover {
+      background: linear-gradient(180deg, #e2e8f0 0%, #f8fafc 90%, #cbd5e1 100%);
+    }
+
+    .white-key.active {
+      transform: translateY(3px) scaleY(0.99);
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 60%, #bae6fd 100%);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.8), inset 0 -2px 4px rgba(0,0,0,0.2);
+      border-color: #0284c7;
+    }
+
+    .white-key.hint {
+      background: linear-gradient(180deg, #fef08a 0%, #fde047 85%, #eab308 100%);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.85);
+      animation: pulseHint 0.9s infinite alternate;
+    }
+
+    .black-keys-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 60%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .black-key {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 85%, #020617 100%);
+      border: 1px solid #334155;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      transition: transform 0.04s ease, background 0.06s ease, box-shadow 0.06s ease;
+      box-shadow: 0 6px 10px rgba(0, 0, 0, 0.65), inset 0 -3px 3px rgba(255, 255, 255, 0.12);
+    }
+
+    .black-key:hover {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 90%, #0f172a 100%);
+    }
+
+    .black-key.active {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #a855f7 0%, #c084fc 80%, #e9d5ff 100%);
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.9);
+      border-color: #9333ea;
+    }
+
+    .black-key.hint {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 85%, #b45309 100%);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.9);
+      animation: pulseHint 0.9s infinite alternate;
+    }
+
+    @keyframes pulseHint {
+      from { filter: brightness(0.95); }
+      to { filter: brightness(1.15); }
+    }
+
+    .key-pc-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+      pointer-events: none;
+    }
+
+    .white-key .key-pc-label {
+      background: rgba(15, 23, 42, 0.1);
+      color: #334155;
+    }
+
+    .black-key .key-pc-label {
+      background: rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+      font-size: 0.6rem;
+    }
+
+    .key-note-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      pointer-events: none;
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    .white-key .key-note-label {
+      color: #0f172a;
+    }
+
+    .black-key .key-note-label {
+      color: #cbd5e1;
+      font-size: 0.58rem;
+    }
+
+    /* Botões estilo arcade moderno */
+    .btn-neon {
+      transition: all 0.18s ease;
+    }
+    .btn-neon:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+    }
+    .btn-neon:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    /* Select customizado */
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 0.6rem center;
+      background-size: 1em;
+    }
+    /* ---------- harmonIA: digitação, letra e afinação ---------- */
+    .hx-card { position: absolute; right: 12px; top: 12px; z-index: 8; width: 220px; background: rgba(15,23,42,.92); border: 1px solid rgba(99,102,241,.45); border-radius: 14px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+    .hx-coach-t { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; }
+    .hx-big { font-size: 26px; font-weight: 800; color: #67e8f9; line-height: 1.1; margin: 2px 0 6px; }
+    .hx-big small { font-size: 12px; color: #c4b5fd; font-weight: 600; margin-left: 4px; }
+    #hx-finger svg { width: 100%; height: auto; display: block; }
+    .hx-finger-txt { font-size: 12px; color: #e2e8f0; margin-top: 4px; }
+    .hx-pitch { position: absolute; left: 12px; right: 248px; top: 12px; height: 150px; z-index: 7; background: rgba(2,6,23,.82); border: 1px solid rgba(34,211,238,.35); border-radius: 14px; overflow: hidden; }
+    .hx-pitch canvas { width: 100%; height: 100%; display: block; }
+    .hx-readout { position: absolute; left: 10px; top: 6px; font: 700 13px 'JetBrains Mono', monospace; color: #67e8f9; text-shadow: 0 0 8px rgba(34,211,238,.6); }
+    .hx-mon { position: absolute; right: 10px; font-size: 11px; color: #cbd5e1; display: flex; gap: 4px; align-items: center; background: rgba(15,23,42,.7); padding: 2px 6px; border-radius: 8px; }
+    .hx-mon:nth-of-type(1) { top: 6px; } .hx-mon:nth-of-type(2) { top: 30px; }
+    .hx-lyrics { position: absolute; left: 50%; transform: translateX(-50%); top: 172px; z-index: 7; max-width: 80%; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .02em; color: #94a3b8; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+    .hx-lyrics b { color: #fde047; text-shadow: 0 0 14px rgba(253,224,71,.7); }
+    .hx-lyrics i { font-style: normal; color: #e2e8f0; }
+    #hx-mic.on { background: #be123c; color: #fff; border-color: #fb7185; box-shadow: 0 0 12px rgba(244,63,94,.6); }
+    .key-mic { box-shadow: inset 0 0 0 3px #f472b6 !important; }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR DE CONTROLES E HUD -->
+  <header class="glass-panel z-20 px-3 py-2 sm:px-5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <!-- Marca e Status MIDI -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-indigo-300 to-purple-300 bg-clip-text text-transparent leading-none">
+            PIANO FALL
+          </h1>
+          <span class="text-[10px] text-slate-400 font-medium hidden sm:inline">Estúdio & Tetris Musical</span>
+        </div>
+      </div>
+
+      <!-- Indicador MIDI -->
+      <div id="midi-badge" title="Status do Controlador MIDI" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-[11px] text-slate-400">
+        <span id="midi-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="midi-text" class="hidden md:inline">MIDI: Sem dispositivo</span>
+        <span class="md:hidden">MIDI</span>
+      </div>
+    </div>
+
+    <!-- Controles Centrais: Música, Modo e Velocidade -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- Seletor de Música / Exercício -->
+      <select id="song-select" aria-label="Selecionar Música" class="bg-slate-800/95 hover:bg-slate-800 text-slate-100 text-xs sm:text-sm font-medium rounded-lg pl-2.5 pr-7 py-1.5 border border-slate-700 focus:outline-none focus:border-cyan-400 cursor-pointer">
+        <option value="ode">🎵 Ode à Alegria (Iniciante)</option>
+        <option value="twinkle">⭐ Brilha, Brilha Estrelinha</option>
+        <option value="furelise">🎹 Für Elise — Tema</option>
+        <option value="cscale">🎼 Escala de Dó Maior (2 Oitavas)</option>
+        <option value="chords">🎶 Acordes Básicos (Tríades)</option>
+        <option value="tetris_theme">👾 Korobeiniki (Tema Tetris)</option>
+        <option value="endless">♾️ Modo Infinito (Reflexo Tetris)</option>
+      </select>
+
+      <!-- Seletor de Modo de Jogo -->
+      <select id="mode-select" aria-label="Modo de Jogo" class="bg-slate-800/95 hover:bg-slate-800 text-slate-100 text-xs sm:text-sm font-medium rounded-lg pl-2.5 pr-7 py-1.5 border border-slate-700 focus:outline-none focus:border-purple-400 cursor-pointer">
+        <option value="practice">🎓 Modo Treino (Espera Nota)</option>
+        <option value="arcade">⚡ Modo Ritmo / Arcade</option>
+      </select>
+
+      <!-- Controle de Velocidade -->
+      <select id="speed-select" aria-label="Velocidade" class="bg-slate-800/95 hover:bg-slate-800 text-slate-100 text-xs sm:text-sm font-medium rounded-lg pl-2.5 pr-7 py-1.5 border border-slate-700 focus:outline-none focus:border-cyan-400 cursor-pointer">
+        <option value="0.65">🐢 Lento (65%)</option>
+        <option value="1" selected>▶️ Normal (100%)</option>
+        <option value="1.35">🚀 Rápido (135%)</option>
+      </select>
+
+      <!-- harmonIA: instrumento, entrada pelo microfone e oitava -->
+      <select id="hx-inst" aria-label="Instrumento para praticar" title="Instrumento: muda o timbre, a dica de digitação e como o microfone reconhece as notas" class="bg-slate-800/95 text-slate-100 text-xs sm:text-sm font-medium rounded-lg pl-2.5 pr-7 py-1.5 border border-slate-700 cursor-pointer">
+        <option value="piano">🎹 Piano</option><option value="guitar">🎸 Violão</option><option value="eguitar">🎸 Guitarra</option><option value="bass">🎸 Baixo</option>
+        <option value="violin">🎻 Violino</option><option value="cello">🎻 Violoncelo</option><option value="flute">🪈 Flauta</option><option value="sax">🎷 Saxofone</option>
+        <option value="trumpet">🎺 Trompete</option><option value="voice">🎤 Voz (aguda)</option><option value="voice-low">🎙 Voz (grave)</option>
+      </select>
+      <button id="hx-mic" title="Tocar no seu instrumento: o microfone reconhece a nota e conta como se você apertasse a tecla" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-rose-300 transition">🎤 Microfone: desligado</button>
+      <label class="text-[11px] text-slate-300 flex items-center gap-1" title="Aceita a nota certa em qualquer oitava (útil para voz, violão, baixo…)"><input id="hx-oct" type="checkbox" checked class="accent-cyan-400"> qualquer oitava</label>
+
+      <!-- Botão Alternar Rótulos -->
+      <button id="toggle-labels-btn" title="Alternar Rótulos das Teclas (Dó-Ré-Mi / C-D-E / Teclado PC)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition">
+        🏷️ Rótulos: Dó/C
+      </button>
+
+      <!-- Botões Play / Pause / Reiniciar -->
+      <button id="play-pause-btn" class="btn-neon px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md">
+        <span id="play-icon">▶</span>
+        <span id="play-text">Iniciar</span>
+      </button>
+
+      <button id="restart-btn" title="Reiniciar Música" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Placar / Estatísticas em Tempo Real -->
+    <div class="flex items-center gap-3 sm:gap-4 bg-slate-900/90 px-3 py-1 rounded-xl border border-slate-800 text-xs">
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Pontos</div>
+        <div id="hud-score" class="font-mono-code font-bold text-cyan-400 text-sm">0</div>
+      </div>
+      <div class="w-px h-6 bg-slate-800"></div>
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Combo</div>
+        <div id="hud-combo" class="font-mono-code font-bold text-amber-400 text-sm">0x</div>
+      </div>
+      <div class="w-px h-6 bg-slate-800"></div>
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Precisão</div>
+        <div id="hud-accuracy" class="font-mono-code font-bold text-emerald-400 text-sm">100%</div>
+      </div>
+      <div id="energy-container" class="hidden items-center gap-1.5 pl-1 border-l border-slate-800">
+        <div class="text-center">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Nível <span id="hud-level" class="text-purple-400 font-bold">1</span></div>
+          <div class="w-16 h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="hud-energy-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-200" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL DO CANVAS (QUEDA DE NOTAS ESTILO TETRIS) -->
+  <main id="canvas-container" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+    <canvas id="game-canvas" class="block w-full h-full"></canvas>
+    <!-- harmonIA: dica de digitação, letra (karaokê) e trilha de afinação -->
+    <div id="hx-coach" class="hx-card hidden"><div class="hx-coach-t" id="hx-coach-t">Próxima nota</div><div id="hx-coach-big" class="hx-big">—</div><div id="hx-finger"></div></div>
+    <div id="hx-pitch" class="hx-pitch hidden"><canvas id="hx-pitch-cv"></canvas><div class="hx-readout" id="hx-readout">—</div>
+      <label class="hx-mon"><input id="hx-monitor" type="checkbox" checked class="accent-cyan-400"> 🔊 ouvir minha afinação como tom</label>
+      <label class="hx-mon"><input id="hx-guide" type="checkbox" class="accent-cyan-400"> 🎯 tom guia da próxima nota</label></div>
+    <div id="hx-lyrics" class="hx-lyrics hidden"></div>
+
+    <!-- Banner Flutuante de Instrução / Pausa -->
+    <div id="overlay-banner" class="absolute inset-0 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm z-10 p-4">
+      <div class="max-w-md w-full bg-slate-900/95 border border-slate-700/80 rounded-2xl p-6 text-center shadow-2xl">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-purple-600 mb-4 shadow-lg shadow-cyan-500/20">
+          <span class="text-2xl">🎹</span>
+        </div>
+        <h2 id="banner-title" class="text-xl sm:text-2xl font-extrabold text-white mb-2">Pronto para Tocar?</h2>
+        <p id="banner-desc" class="text-sm text-slate-300 mb-5 leading-relaxed">
+          Toque as notas quando os blocos coloridos atingirem a linha luminosa do teclado. Use o <strong>teclado do PC</strong>, <strong>mouse/toque</strong> ou um <strong>piano MIDI</strong>!
+        </p>
+
+        <!-- Legenda rápida de modos -->
+        <div class="grid grid-cols-2 gap-2.5 text-left mb-5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/70">
+            <div class="font-bold text-cyan-300 mb-1">🎓 Modo Treino</div>
+            <div class="text-slate-400">O jogo espera você acertar a nota antes de continuar. Ideal para aprender!</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/70">
+            <div class="font-bold text-purple-300 mb-1">⚡ Modo Arcade</div>
+            <div class="text-slate-400">Ritmo contínuo estilo Tetris! Mantenha o combo e suba de nível.</div>
+          </div>
+        </div>
+
+        <button id="banner-start-btn" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-bold text-base shadow-lg shadow-indigo-500/30 transition transform hover:scale-[1.02] active:scale-[0.99]">
+          Começar a Tocar Agora
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal de Resumo ao Final da Música / Fim de Jogo -->
+    <div id="summary-modal" class="hidden absolute inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-md z-30 p-4">
+      <div class="max-w-md w-full bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 text-center shadow-2xl">
+        <div id="summary-emoji" class="text-4xl mb-2">🏆</div>
+        <h2 id="summary-title" class="text-2xl font-extrabold text-white mb-1">Música Concluída!</h2>
+        <p id="summary-subtitle" class="text-sm text-slate-400 mb-5">Ótima performance no estúdio!</p>
+
+        <div class="grid grid-cols-2 gap-3 mb-6">
+          <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+            <div class="text-xs text-slate-400">Pontuação Final</div>
+            <div id="sum-score" class="text-xl font-mono-code font-bold text-cyan-400">0</div>
+          </div>
+          <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+            <div class="text-xs text-slate-400">Precisão</div>
+            <div id="sum-accuracy" class="text-xl font-mono-code font-bold text-emerald-400">100%</div>
+          </div>
+          <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+            <div class="text-xs text-slate-400">Combo Máximo</div>
+            <div id="sum-combo" class="text-xl font-mono-code font-bold text-amber-400">0x</div>
+          </div>
+          <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+            <div class="text-xs text-slate-400">Classificação</div>
+            <div id="sum-rank" class="text-xl font-extrabold text-purple-400">S</div>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <button id="sum-replay-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-sm transition">
+            🔄 Tocar Novamente
+          </button>
+          <button id="sum-next-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-sm shadow-lg transition">
+            ⏭️ Próxima Música
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TECLADO DE PIANO VIRTUAL INTERATIVO (2 OITAVAS: C4 a B5) -->
+  <section id="piano-wrapper" aria-label="Teclado de Piano Virtual">
+    <div id="white-keys" class="white-keys-container"></div>
+    <div id="black-keys" class="black-keys-container"></div>
+  </section>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. DEFINIÇÃO DAS NOTAS MUSICAIS (C4 a B5 - 24 semitons / 2 oitavas)
+     * =========================================================================
+     */
+    const NOTES_DATA = [
+      // Oitava 4 (C4 - B4)
+      { midi: 60, nameEn: 'C4',  namePt: 'Dó4',  isBlack: false, whiteIndex: 0,  pcKey: 'A', color: '#38bdf8' },
+      { midi: 61, nameEn: 'C#4', namePt: 'Dó#4', isBlack: true,  whiteIndex: 0,  pcKey: 'W', color: '#818cf8' },
+      { midi: 62, nameEn: 'D4',  namePt: 'Ré4',  isBlack: false, whiteIndex: 1,  pcKey: 'S', color: '#34d399' },
+      { midi: 63, nameEn: 'D#4', namePt: 'Ré#4', isBlack: true,  whiteIndex: 1,  pcKey: 'E', color: '#a78bfa' },
+      { midi: 64, nameEn: 'E4',  namePt: 'Mi4',  isBlack: false, whiteIndex: 2,  pcKey: 'D', color: '#fbbf24' },
+      { midi: 65, nameEn: 'F4',  namePt: 'Fá4',  isBlack: false, whiteIndex: 3,  pcKey: 'F', color: '#f87171' },
+      { midi: 66, nameEn: 'F#4', namePt: 'Fá#4', isBlack: true,  whiteIndex: 3,  pcKey: 'T', color: '#f472b6' },
+      { midi: 67, nameEn: 'G4',  namePt: 'Sol4', isBlack: false, whiteIndex: 4,  pcKey: 'G', color: '#2dd4bf' },
+      { midi: 68, nameEn: 'G#4', namePt: 'Sol#4',isBlack: true,  whiteIndex: 4,  pcKey: 'Y', color: '#c084fc' },
+      { midi: 69, nameEn: 'A4',  namePt: 'Lá4',  isBlack: false, whiteIndex: 5,  pcKey: 'H', color: '#60a5fa' },
+      { midi: 70, nameEn: 'A#4', namePt: 'Lá#4', isBlack: true,  whiteIndex: 5,  pcKey: 'U', color: '#e879f9' },
+      { midi: 71, nameEn: 'B4',  namePt: 'Si4',  isBlack: false, whiteIndex: 6,  pcKey: 'J', color: '#fb923c' },
+
+      // Oitava 5 (C5 - B5)
+      { midi: 72, nameEn: 'C5',  namePt: 'Dó5',  isBlack: false, whiteIndex: 7,  pcKey: 'K', color: '#38bdf8' },
+      { midi: 73, nameEn: 'C#5', namePt: 'Dó#5', isBlack: true,  whiteIndex: 7,  pcKey: 'O', color: '#818cf8' },
+      { midi: 74, nameEn: 'D5',  namePt: 'Ré5',  isBlack: false, whiteIndex: 8,  pcKey: 'L', color: '#34d399' },
+      { midi: 75, nameEn: 'D#5', namePt: 'Ré#5', isBlack: true,  whiteIndex: 8,  pcKey: 'P', color: '#a78bfa' },
+      { midi: 76, nameEn: 'E5',  namePt: 'Mi5',  isBlack: false, whiteIndex: 9,  pcKey: 'Ç', color: '#fbbf24' },
+      { midi: 77, nameEn: 'F5',  namePt: 'Fá5',  isBlack: false, whiteIndex: 10, pcKey: 'Z', color: '#f87171' },
+      { midi: 78, nameEn: 'F#5', namePt: 'Fá#5', isBlack: true,  whiteIndex: 10, pcKey: 'X', color: '#f472b6' },
+      { midi: 79, nameEn: 'G5',  namePt: 'Sol5', isBlack: false, whiteIndex: 11, pcKey: 'C', color: '#2dd4bf' },
+      { midi: 80, nameEn: 'G#5', namePt: 'Sol#5',isBlack: true,  whiteIndex: 11, pcKey: 'V', color: '#c084fc' },
+      { midi: 81, nameEn: 'A5',  namePt: 'Lá5',  isBlack: false, whiteIndex: 12, pcKey: 'B', color: '#60a5fa' },
+      { midi: 82, nameEn: 'A#5', namePt: 'Lá#5', isBlack: true,  whiteIndex: 12, pcKey: 'N', color: '#e879f9' },
+      { midi: 83, nameEn: 'B5',  namePt: 'Si5',  isBlack: false, whiteIndex: 13, pcKey: 'M', color: '#fb923c' }
+    ];
+
+    const NOTE_BY_MIDI = {};
+    const NOTE_BY_PC_KEY = {};
+    NOTES_DATA.forEach(n => {
+      NOTE_BY_MIDI[n.midi] = n;
+      NOTE_BY_PC_KEY[n.pcKey.toUpperCase()] = n;
+    });
+
+    // Suporte extra para teclado US onde ';' fica no lugar do 'Ç'
+    NOTE_BY_PC_KEY[';'] = NOTE_BY_MIDI[76];
+
+    /**
+     * =========================================================================
+     * 2. SINTETIZADOR DE PIANO (WEB AUDIO API)
+     * =========================================================================
+     */
+    class PianoSynth {
+      constructor() {
+        this.ctx = null;
+        this.activeVoices = new Map();
+        this.masterGain = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.55;
+
+          // Compressor suave para evitar distorção em acordes
+          const compressor = this.ctx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
+          compressor.knee.setValueAtTime(20, this.ctx.currentTime);
+          compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
+          compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+          compressor.release.setValueAtTime(0.2, this.ctx.currentTime);
+
+          this.masterGain.connect(compressor);
+          compressor.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      playNote(midi, velocity = 0.85) {
+        this.init();
+        if (this.activeVoices.has(midi)) {
+          this.stopNote(midi, true);
+        }
+
+        const now = this.ctx.currentTime;
+        const freq = this.midiToFreq(midi);
+
+        // Envelope principal ADSR
+        const voiceGain = this.ctx.createGain();
+        voiceGain.gain.setValueAtTime(0.0001, now);
+        // Attack rápido percutivo de martelo de piano
+        voiceGain.gain.exponentialRampToValueAtTime(Math.max(0.1, velocity), now + 0.012);
+        // Decay natural para sustain suave
+        voiceGain.gain.exponentialRampToValueAtTime(Math.max(0.05, velocity * 0.35), now + 0.45);
+        // Decaimento longo se mantido pressionado
+        voiceGain.gain.exponentialRampToValueAtTime(0.001, now + 3.2);
+
+        // Filtro passa-baixa dinâmico (mais brilhante no ataque)
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(freq * 6, now);
+        filter.frequency.exponentialRampToValueAtTime(freq * 1.8, now + 0.8);
+
+        // Oscilador 1: Fundamental (Triângulo rico)
+        const osc1 = this.ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        // Oscilador 2: Segundo harmônico (Oitava acima, Senoide)
+        const osc2 = this.ctx.createOscillator();
+        const osc2Gain = this.ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+        osc2Gain.gain.value = 0.28;
+
+        // Oscilador 3: Brilho metálico sutil (3º harmônico)
+        const osc3 = this.ctx.createOscillator();
+        const osc3Gain = this.ctx.createGain();
+        osc3.type = 'sine';
+        osc3.frequency.setValueAtTime(freq * 3, now);
+        osc3Gain.gain.setValueAtTime(0.12, now);
+        osc3Gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc1.connect(filter);
+        osc2.connect(osc2Gain);
+        osc2Gain.connect(filter);
+        osc3.connect(osc3Gain);
+        osc3Gain.connect(filter);
+
+        filter.connect(voiceGain);
+        voiceGain.connect(this.masterGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc3.start(now);
+
+        this.activeVoices.set(midi, { osc1, osc2, osc3, voiceGain });
+      }
+
+      stopNote(midi, immediate = false) {
+        if (!this.ctx || !this.activeVoices.has(midi)) return;
+        const voice = this.activeVoices.get(midi);
+        const now = this.ctx.currentTime;
+        const releaseTime = immediate ? 0.04 : 0.25;
+
+        try {
+          voice.voiceGain.gain.cancelScheduledValues(now);
+          voice.voiceGain.gain.setValueAtTime(Math.max(0.001, voice.voiceGain.gain.value), now);
+          voice.voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + releaseTime);
+
+          voice.osc1.stop(now + releaseTime + 0.02);
+          voice.osc2.stop(now + releaseTime + 0.02);
+          voice.osc3.stop(now + releaseTime + 0.02);
+        } catch (e) {
+          // Ignora erros se já finalizado
+        }
+        this.activeVoices.delete(midi);
+      }
+
+      playErrorSound() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.linearRampToValueAtTime(85, now + 0.14);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+    }
+
+    const synth = new PianoSynth();
+
+    /**
+     * =========================================================================
+     * 3. BIBLIOTECA DE MÚSICAS E EXERCÍCIOS EMBUTIDOS
+     * Formato de cada nota: [midi, beatStart, durationInBeats]
+     * =========================================================================
+     */
+    const SONGS_LIBRARY = {
+      ode: {
+        title: "Ode à Alegria — Beethoven",
+        lyrics: "Freu-de schö-ner Göt-ter-fun-ken Toch-ter aus E-ly-si-um Wir be-tre-ten feu-er-trun-ken Himm-li-sche dein Hei-lig-tum",
+        bpm: 105,
+        notes: [
+          [64, 0, 1], [64, 1, 1], [65, 2, 1], [67, 3, 1],
+          [67, 4, 1], [65, 5, 1], [64, 6, 1], [62, 7, 1],
+          [60, 8, 1], [60, 9, 1], [62, 10, 1], [64, 11, 1],
+          [64, 12, 1.5], [62, 13.5, 0.5], [62, 14, 2],
+
+          [64, 16, 1], [64, 17, 1], [65, 18, 1], [67, 19, 1],
+          [67, 20, 1], [65, 21, 1], [64, 22, 1], [62, 23, 1],
+          [60, 24, 1], [60, 25, 1], [62, 26, 1], [64, 27, 1],
+          [62, 28, 1.5], [60, 29.5, 0.5], [60, 30, 2]
+        ]
+      },
+      twinkle: {
+        title: "Brilha, Brilha Estrelinha",
+        bpm: 100,
+        notes: [
+          [60, 0, 1], [60, 1, 1], [67, 2, 1], [67, 3, 1],
+          [69, 4, 1], [69, 5, 1], [67, 6, 2],
+          [65, 8, 1], [65, 9, 1], [64, 10, 1], [64, 11, 1],
+          [62, 12, 1], [62, 13, 1], [60, 14, 2],
+
+          [67, 16, 1], [67, 17, 1], [65, 18, 1], [65, 19, 1],
+          [64, 20, 1], [64, 21, 1], [62, 22, 2],
+          [67, 24, 1], [67, 25, 1], [65, 26, 1], [65, 27, 1],
+          [64, 28, 1], [64, 29, 1], [62, 30, 2],
+
+          [60, 32, 1], [60, 33, 1], [67, 34, 1], [67, 35, 1],
+          [69, 36, 1], [69, 37, 1], [67, 38, 2],
+          [65, 40, 1], [65, 41, 1], [64, 42, 1], [64, 43, 1],
+          [62, 44, 1], [62, 45, 1], [60, 46, 2]
+        ]
+      },
+      furelise: {
+        title: "Für Elise (Tema) — Beethoven",
+        bpm: 115,
+        notes: [
+          [76, 0, 0.5], [75, 0.5, 0.5], [76, 1, 0.5], [75, 1.5, 0.5], [76, 2, 0.5], [71, 2.5, 0.5], [74, 3, 0.5], [72, 3.5, 0.5],
+          [69, 4, 1.5], [60, 5.5, 0.5], [64, 6, 0.5], [69, 6.5, 0.5],
+          [71, 7, 1.5], [64, 8.5, 0.5], [68, 9, 0.5], [71, 9.5, 0.5],
+          [72, 10, 1.5], [64, 11.5, 0.5],
+
+          [76, 12, 0.5], [75, 12.5, 0.5], [76, 13, 0.5], [75, 13.5, 0.5], [76, 14, 0.5], [71, 14.5, 0.5], [74, 15, 0.5], [72, 15.5, 0.5],
+          [69, 16, 1.5], [60, 17.5, 0.5], [64, 18, 0.5], [69, 18.5, 0.5],
+          [71, 19, 1.5], [64, 20.5, 0.5], [72, 21, 0.5], [71, 21.5, 0.5],
+          [69, 22, 2]
+        ]
+      },
+      cscale: {
+        title: "Escala de Dó Maior (Subida e Descida)",
+        bpm: 95,
+        notes: [
+          [60, 0, 1], [62, 1, 1], [64, 2, 1], [65, 3, 1],
+          [67, 4, 1], [69, 5, 1], [71, 6, 1], [72, 7, 1],
+          [74, 8, 1], [76, 9, 1], [77, 10, 1], [79, 11, 1],
+          [81, 12, 1], [83, 13, 1.5],
+          [81, 15, 1], [79, 16, 1], [77, 17, 1], [76, 18, 1],
+          [74, 19, 1], [72, 20, 1], [71, 21, 1], [69, 22, 1],
+          [67, 23, 1], [65, 24, 1], [64, 25, 1], [62, 26, 1],
+          [60, 27, 2]
+        ]
+      },
+      chords: {
+        title: "Acordes Básicos (Dó, Sol, Lá menor, Fá)",
+        bpm: 80,
+        notes: [
+          // C Major (C4, E4, G4)
+          [60, 0, 2], [64, 0, 2], [67, 0, 2],
+          [60, 2.5, 1.5], [64, 2.5, 1.5], [67, 2.5, 1.5],
+          // G Major (G4, B4, D5)
+          [67, 4.5, 2], [71, 4.5, 2], [74, 4.5, 2],
+          [67, 7, 1.5], [71, 7, 1.5], [74, 7, 1.5],
+          // A Minor (A4, C5, E5)
+          [69, 9, 2], [72, 9, 2], [76, 9, 2],
+          [69, 11.5, 1.5], [72, 11.5, 1.5], [76, 11.5, 1.5],
+          // F Major (F4, A4, C5)
+          [65, 13.5, 2], [69, 13.5, 2], [72, 13.5, 2],
+          // Final C5 Chord
+          [60, 16, 2.5], [64, 16, 2.5], [67, 16, 2.5], [72, 16, 2.5]
+        ]
+      },
+      tetris_theme: {
+        title: "Korobeiniki (Tema Clássico Tetris)",
+        bpm: 132,
+        notes: [
+          [76, 0, 1], [71, 1, 0.5], [72, 1.5, 0.5], [74, 2, 1], [72, 3, 0.5], [71, 3.5, 0.5],
+          [69, 4, 1], [69, 5, 0.5], [72, 5.5, 0.5], [76, 6, 1], [74, 7, 0.5], [72, 7.5, 0.5],
+          [71, 8, 1.5], [72, 9.5, 0.5], [74, 10, 1], [76, 11, 1],
+          [72, 12, 1], [69, 13, 1], [69, 14, 2],
+
+          [74, 16.5, 1], [77, 17.5, 0.5], [81, 18, 1], [79, 19, 0.5], [77, 19.5, 0.5],
+          [76, 20, 1.5], [72, 21.5, 0.5], [76, 22, 1], [74, 23, 0.5], [72, 23.5, 0.5],
+          [71, 24, 1], [71, 25, 0.5], [72, 25.5, 0.5], [74, 26, 1], [76, 27, 1],
+          [72, 28, 1], [69, 29, 1], [69, 30, 2]
+        ]
+      },
+      endless: {
+        title: "Modo Infinito (Estilo Tetris)",
+        bpm: 105,
+        isEndless: true,
+        notes: []
+      }
+    };
+
+    const SONG_KEYS = Object.keys(SONGS_LIBRARY);
+
+    /**
+     * =========================================================================
+     * 4. ESTADO GLOBAL DO JOGO E INTERFACE
+     * =========================================================================
+     */
+    const state = {
+      isPlaying: false,
+      isStarted: false,
+      songKey: 'ode',
+      mode: 'practice', // 'practice' | 'arcade'
+      speedMultiplier: 1.0,
+      labelMode: 'both', // 'both' | 'pt' | 'en' | 'none'
+
+      // Tempo musical
+      currentBeat: -2.5, // Começa negativo para dar tempo das notas caírem do topo
+      lastFrameTime: 0,
+      waitingForInput: false,
+
+      // Notas ativas na partida
+      fallingNotes: [],
+      endlessNextBeat: 0,
+      endlessStepIndex: 0,
+
+      // Métricas de desempenho
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      hits: 0,
+      misses: 0,
+      wrongPresses: 0,
+      energy: 100,
+      level: 1,
+
+      // Teclas atualmente pressionadas
+      pressedKeys: new Set(),
+      keyElements: new Map(), // midi -> DOM element
+      keyMetrics: new Map(),  // midi -> { x, width, isBlack, color }
+
+      // Efeitos visuais no Canvas
+      particles: [],
+      floatingTexts: [],
+      laneFlashes: new Map() // midi -> alpha
+    };
+
+    // Referências DOM
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasContainer = document.getElementById('canvas-container');
+    const whiteKeysContainer = document.getElementById('white-keys');
+    const blackKeysContainer = document.getElementById('black-keys');
+
+    const songSelect = document.getElementById('song-select');
+    const modeSelect = document.getElementById('mode-select');
+    const speedSelect = document.getElementById('speed-select');
+    const toggleLabelsBtn = document.getElementById('toggle-labels-btn');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const playIcon = document.getElementById('play-icon');
+    const playText = document.getElementById('play-text');
+    const restartBtn = document.getElementById('restart-btn');
+
+    const overlayBanner = document.getElementById('overlay-banner');
+    const bannerStartBtn = document.getElementById('banner-start-btn');
+    const summaryModal = document.getElementById('summary-modal');
+
+    /**
+     * =========================================================================
+     * 5. CONSTRUÇÃO DO TECLADO VIRTUAL E ALINHAMENTO COM O CANVAS
+     * =========================================================================
+     */
+    function buildPianoKeyboard() {
+      whiteKeysContainer.innerHTML = '';
+      blackKeysContainer.innerHTML = '';
+      state.keyElements.clear();
+
+      const totalWhiteKeys = 14;
+      const whiteKeyWidthPercent = 100 / totalWhiteKeys;
+      const blackKeyWidthPercent = whiteKeyWidthPercent * 0.62;
+
+      NOTES_DATA.forEach(note => {
+        const keyEl = document.createElement('div');
+        keyEl.dataset.midi = note.midi;
+
+        const pcLabel = document.createElement('span');
+        pcLabel.className = 'key-pc-label';
+        pcLabel.textContent = note.pcKey;
+
+        const noteLabel = document.createElement('span');
+        noteLabel.className = 'key-note-label';
+        noteLabel.dataset.pt = note.namePt;
+        noteLabel.dataset.en = note.nameEn;
+
+        keyEl.appendChild(pcLabel);
+        keyEl.appendChild(noteLabel);
+
+        if (!note.isBlack) {
+          keyEl.className = 'white-key';
+          whiteKeysContainer.appendChild(keyEl);
+        } else {
+          keyEl.className = 'black-key';
+          // Posiciona exatamente entre a tecla branca atual e a próxima
+          const leftPercent = (note.whiteIndex + 1) * whiteKeyWidthPercent - (blackKeyWidthPercent / 2);
+          keyEl.style.left = `${leftPercent}%`;
+          keyEl.style.width = `${blackKeyWidthPercent}%`;
+          blackKeysContainer.appendChild(keyEl);
+        }
+
+        state.keyElements.set(note.midi, keyEl);
+      });
+
+      updateKeyLabelsDisplay();
+      setupPointerEventsOnPiano();
+      requestAnimationFrame(updateLayoutMetrics);
+    }
+
+    function updateKeyLabelsDisplay() {
+      const mode = state.labelMode;
+      const labelsMap = {
+        both: '🏷️ Rótulos: Dó/C',
+        pt: '🏷️ Rótulos: Dó-Ré-Mi',
+        en: '🏷️ Rótulos: C-D-E',
+        none: '🏷️ Rótulos: Ocultos'
+      };
+      toggleLabelsBtn.textContent = labelsMap[mode];
+
+      state.keyElements.forEach((el, midi) => {
+        const note = NOTE_BY_MIDI[midi];
+        const pcEl = el.querySelector('.key-pc-label');
+        const noteEl = el.querySelector('.key-note-label');
+
+        if (mode === 'none') {
+          pcEl.style.display = 'none';
+          noteEl.style.display = 'none';
+        } else {
+          pcEl.style.display = 'inline-block';
+          noteEl.style.display = 'block';
+          if (mode === 'both') {
+            noteEl.innerHTML = `${note.namePt}<br><span style="opacity:0.65;font-size:0.85em">${note.nameEn}</span>`;
+          } else if (mode === 'pt') {
+            noteEl.textContent = note.namePt;
+          } else if (mode === 'en') {
+            noteEl.textContent = note.nameEn;
+          }
+        }
+      });
+    }
+
+    function updateLayoutMetrics() {
+      const rect = canvasContainer.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Mede a posição exata X e largura de cada tecla do DOM para alinhar 100% os blocos que caem
+      const wrapperRect = document.getElementById('piano-wrapper').getBoundingClientRect();
+      state.keyElements.forEach((el, midi) => {
+        const kRect = el.getBoundingClientRect();
+        const note = NOTE_BY_MIDI[midi];
+        state.keyMetrics.set(midi, {
+          x: kRect.left - wrapperRect.left,
+          width: kRect.width,
+          isBlack: note.isBlack,
+          color: note.color
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 6. ENTRADAS: MOUSE/TOQUE, TECLADO DO COMPUTADOR E WEB MIDI API
+     * =========================================================================
+     */
+    function handleNoteOn(midi, velocity = 0.85) {
+      if (!NOTE_BY_MIDI[midi]) return;
+      if (state.pressedKeys.has(midi)) return;
+
+      state.pressedKeys.add(midi);
+      synth.playNote(midi, velocity);
+
+      const keyEl = state.keyElements.get(midi);
+      if (keyEl) {
+        keyEl.classList.add('active');
+        keyEl.classList.remove('hint');
+      }
+
+      state.laneFlashes.set(midi, 0.45);
+      evaluateNoteHit(midi);
+    }
+
+    function handleNoteOff(midi) {
+      if (!NOTE_BY_MIDI[midi]) return;
+      state.pressedKeys.delete(midi);
+      synth.stopNote(midi);
+
+      const keyEl = state.keyElements.get(midi);
+      if (keyEl) {
+        keyEl.classList.remove('active');
+      }
+    }
+
+    // Suporte multi-toque e mouse no piano virtual
+    function setupPointerEventsOnPiano() {
+      const pianoWrapper = document.getElementById('piano-wrapper');
+      const activePointers = new Map(); // pointerId -> midi
+
+      function getMidiFromPoint(clientX, clientY) {
+        const el = document.elementFromPoint(clientX, clientY);
+        if (!el) return null;
+        const keyEl = el.closest('[data-midi]');
+        return keyEl ? parseInt(keyEl.dataset.midi, 10) : null;
+      }
+
+      pianoWrapper.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        pianoWrapper.setPointerCapture(e.pointerId);
+        const midi = getMidiFromPoint(e.clientX, e.clientY);
+        if (midi !== null) {
+          activePointers.set(e.pointerId, midi);
+          handleNoteOn(midi, 0.9);
+        }
+      });
+
+      pianoWrapper.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        const prevMidi = activePointers.get(e.pointerId);
+        const newMidi = getMidiFromPoint(e.clientX, e.clientY);
+        if (newMidi !== prevMidi) {
+          if (prevMidi !== null) handleNoteOff(prevMidi);
+          if (newMidi !== null) {
+            activePointers.set(e.pointerId, newMidi);
+            handleNoteOn(newMidi, 0.85);
+          } else {
+            activePointers.delete(e.pointerId);
+          }
+        }
+      });
+
+      const endPointer = (e) => {
+        if (activePointers.has(e.pointerId)) {
+          const midi = activePointers.get(e.pointerId);
+          if (midi !== null) handleNoteOff(midi);
+          activePointers.delete(e.pointerId);
+        }
+      };
+
+      pianoWrapper.addEventListener('pointerup', endPointer);
+      pianoWrapper.addEventListener('pointercancel', endPointer);
+    }
+
+    // Teclado Físico (PC)
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+        return;
+      }
+
+      const keyChar = e.key.toUpperCase();
+      const note = NOTE_BY_PC_KEY[keyChar];
+      if (note) {
+        e.preventDefault();
+        handleNoteOn(note.midi, 0.85);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const keyChar = e.key.toUpperCase();
+      const note = NOTE_BY_PC_KEY[keyChar];
+      if (note) {
+        handleNoteOff(note.midi);
+      }
+    });
+
+    // Web MIDI API
+    function initWebMIDI() {
+      const midiDot = document.getElementById('midi-dot');
+      const midiText = document.getElementById('midi-text');
+
+      if (!navigator.requestMIDIAccess) {
+        midiText.textContent = 'MIDI: Não suportado';
+        return;
+      }
+
+      navigator.requestMIDIAccess().then((midiAccess) => {
+        const updateDevices = () => {
+          const inputs = Array.from(midiAccess.inputs.values());
+          if (inputs.length > 0) {
+            midiDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+            midiText.textContent = `MIDI: ${inputs[0].name.slice(0, 18)}`;
+            inputs.forEach(input => {
+              input.onmidimessage = (msg) => {
+                const [status, note, velocity] = msg.data;
+                const cmd = status & 0xf0;
+                if (cmd === 144 && velocity > 0) {
+                  handleNoteOn(note, velocity / 127);
+                } else if (cmd === 128 || (cmd === 144 && velocity === 0)) {
+                  handleNoteOff(note);
+                }
+              };
+            });
+          } else {
+            midiDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+            midiText.textContent = 'MIDI: Sem dispositivo';
+          }
+        };
+
+        updateDevices();
+        midiAccess.onstatechange = updateDevices;
+      }).catch(() => {
+        midiText.textContent = 'MIDI: Bloqueado';
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 7. LÓGICA DO JOGO: GERAÇÃO DE NOTAS, COLISÃO, PONTUAÇÃO E PARTÍCULAS
+     * =========================================================================
+     */
+    function loadSong(songKey) {
+      state.songKey = songKey;
+      const song = SONGS_LIBRARY[songKey];
+
+      state.currentBeat = -2.2;
+      state.waitingForInput = false;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.hits = 0;
+      state.misses = 0;
+      state.wrongPresses = 0;
+      state.energy = 100;
+      state.level = 1;
+      state.particles = [];
+      state.floatingTexts = [];
+
+      // Limpa destaques das teclas
+      state.keyElements.forEach(el => el.classList.remove('hint', 'active'));
+
+      if (song.isEndless) {
+        state.fallingNotes = [];
+        state.endlessNextBeat = 0;
+        state.endlessStepIndex = 0;
+        generateEndlessNotes(16);
+      } else {
+        state.fallingNotes = song.notes.map((n, idx) => ({
+          id: idx,
+          midi: n[0],
+          startBeat: n[1],
+          duration: n[2],
+          hit: false,
+          missed: false
+        }));
+      }
+
+      updateHUD();
+    }
+
+    // Gerador inteligente de sequências melódicas para o Modo Infinito estilo Tetris
+    function generateEndlessNotes(untilBeat) {
+      const pentatonic = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81];
+      let lastMidi = 67;
+
+      while (state.endlessNextBeat < untilBeat) {
+        // Escolhe nota próxima da anterior para soar musical
+        const candidates = pentatonic.filter(m => Math.abs(m - lastMidi) <= 5);
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        lastMidi = chosen;
+
+        const dur = Math.random() < 0.25 ? 1.5 : 1.0;
+        state.fallingNotes.push({
+          id: state.endlessStepIndex++,
+          midi: chosen,
+          startBeat: state.endlessNextBeat,
+          duration: dur,
+          hit: false,
+          missed: false
+        });
+
+        // Acorde ocasional em níveis maiores
+        if (state.level >= 2 && Math.random() < 0.22) {
+          const harmony = chosen + 4 <= 83 ? chosen + 4 : chosen - 3;
+          if (NOTE_BY_MIDI[harmony]) {
+            state.fallingNotes.push({
+              id: state.endlessStepIndex++,
+              midi: harmony,
+              startBeat: state.endlessNextBeat,
+              duration: dur,
+              hit: false,
+              missed: false
+            });
+          }
+        }
+
+        state.endlessNextBeat += dur;
+      }
+    }
+
+    function evaluateNoteHit(midi) {
+      if (!state.isPlaying) return;
+
+      // Janela de tolerância em beats
+      const hitWindow = state.mode === 'practice' ? 0.55 : 0.45;
+
+      // Procura nota correspondente mais próxima da linha de acerto
+      let bestNote = null;
+      let bestDiff = Infinity;
+
+      for (const note of state.fallingNotes) {
+        if (note.hit || note.missed) continue;
+        if (note.midi !== midi) continue;
+
+        const diff = Math.abs(note.startBeat - state.currentBeat);
+        if (diff <= hitWindow && diff < bestDiff) {
+          bestDiff = diff;
+          bestNote = note;
+        }
+      }
+
+      const metric = state.keyMetrics.get(midi);
+      const hitX = metric ? metric.x + metric.width / 2 : canvas.clientWidth / 2;
+      const hitY = canvas.clientHeight - 16;
+
+      if (bestNote) {
+        bestNote.hit = true;
+        state.hits++;
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+        // Cálculo de precisão e multiplicador
+        let label = 'PERFEITO!';
+        let basePts = 100;
+        let textColor = '#38bdf8';
+
+        if (bestDiff > 0.22) {
+          label = 'BOM!';
+          basePts = 70;
+          textColor = '#34d399';
+        } else {
+          label = 'PERFEITO!';
+          basePts = 120;
+          textColor = '#fbbf24';
+        }
+
+        const multiplier = Math.min(4, 1 + Math.floor(state.combo / 8));
+        state.score += basePts * multiplier;
+        state.energy = Math.min(100, state.energy + 3.5);
+
+        // Sobe de nível a cada 12 acertos no modo Arcade/Infinito
+        state.level = 1 + Math.floor(state.hits / 12);
+
+        spawnParticles(hitX, hitY, metric ? metric.color : '#38bdf8', 18);
+        spawnFloatingText(hitX, hitY - 24, `${label} +${basePts * multiplier}`, textColor);
+
+        // Libera pausa do Modo Treino se todas as notas simultâneas foram tocadas
+        if (state.mode === 'practice') {
+          checkPracticeUnpause();
+        }
+      } else {
+        // Tecla errada pressionada durante o jogo
+        state.wrongPresses++;
+        state.combo = 0;
+        if (state.mode === 'arcade') {
+          state.energy = Math.max(0, state.energy - 8);
+          spawnFloatingText(hitX, hitY - 20, 'OPS!', '#f87171');
+          if (state.energy <= 0) {
+            finishGame(false);
+          }
+        }
+      }
+
+      updateHUD();
+    }
+
+    function checkPracticeUnpause() {
+      const pendingAtCurrent = state.fallingNotes.some(
+        n => !n.hit && !n.missed && n.startBeat <= state.currentBeat + 0.05
+      );
+      if (!pendingAtCurrent) {
+        state.waitingForInput = false;
+        state.keyElements.forEach(el => el.classList.remove('hint'));
+      }
+    }
+
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const speed = 1.8 + Math.random() * 4.2;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: 3 + Math.random() * 4,
+          color,
+          alpha: 1
+        });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+      state.floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        alpha: 1,
+        vy: -1.3
+      });
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = state.score.toLocaleString('pt-BR');
+      document.getElementById('hud-combo').textContent = `${state.combo}x`;
+
+      const totalAttempts = state.hits + state.misses + state.wrongPresses;
+      const accuracy = totalAttempts === 0 ? 100 : Math.max(0, Math.round((state.hits / totalAttempts) * 100));
+      document.getElementById('hud-accuracy').textContent = `${accuracy}%`;
+
+      const energyContainer = document.getElementById('energy-container');
+      if (state.mode === 'arcade') {
+        energyContainer.classList.remove('hidden');
+        energyContainer.classList.add('flex');
+        document.getElementById('hud-level').textContent = state.level;
+        document.getElementById('hud-energy-bar').style.width = `${state.energy}%`;
+      } else {
+        energyContainer.classList.add('hidden');
+        energyContainer.classList.remove('flex');
+      }
+    }
+
+    function finishGame(completed = true) {
+      state.isPlaying = false;
+      updatePlayPauseUI();
+      state.keyElements.forEach(el => el.classList.remove('hint'));
+
+      const totalAttempts = state.hits + state.misses + state.wrongPresses;
+      const accuracy = totalAttempts === 0 ? 100 : Math.max(0, Math.round((state.hits / totalAttempts) * 100));
+
+      let rank = 'C';
+      if (accuracy >= 96 && completed) rank = 'S+';
+      else if (accuracy >= 90 && completed) rank = 'S';
+      else if (accuracy >= 80) rank = 'A';
+      else if (accuracy >= 65) rank = 'B';
+
+      document.getElementById('summary-emoji').textContent = completed ? '🏆' : '💥';
+      document.getElementById('summary-title').textContent = completed ? 'Música Concluída!' : 'Fim de Jogo!';
+      document.getElementById('summary-subtitle').textContent = completed
+        ? `Você completou "${SONGS_LIBRARY[state.songKey].title}"!`
+        : 'A barra de energia zerou no Modo Arcade. Tente novamente!';
+
+      document.getElementById('sum-score').textContent = state.score.toLocaleString('pt-BR');
+      document.getElementById('sum-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('sum-combo').textContent = `${state.maxCombo}x`;
+      document.getElementById('sum-rank').textContent = rank;
+
+      summaryModal.classList.remove('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 8. LOOP PRINCIPAL DE ATUALIZAÇÃO E RENDERIZAÇÃO (CANVAS)
+     * =========================================================================
+     */
+    function updateGame(dt) {
+      if (!state.isPlaying) return;
+
+      const song = SONGS_LIBRARY[state.songKey];
+      // No modo Arcade, a velocidade aumenta levemente conforme o nível sobe
+      const levelBoost = state.mode === 'arcade' ? 1 + (state.level - 1) * 0.05 : 1;
+      const effectiveBpm = song.bpm * state.speedMultiplier * levelBoost;
+      const beatsPerSecond = effectiveBpm / 60;
+
+      // Modo Treino: verifica se há alguma nota que atingiu a linha e ainda não foi tocada
+      if (state.mode === 'practice') {
+        const blockingNotes = state.fallingNotes.filter(
+          n => !n.hit && !n.missed && n.startBeat <= state.currentBeat
+        );
+
+        if (blockingNotes.length > 0) {
+          state.waitingForInput = true;
+          // Ilumina no teclado virtual as teclas esperadas para ajudar o aluno
+          blockingNotes.forEach(n => {
+            const keyEl = state.keyElements.get(n.midi);
+            if (keyEl && !keyEl.classList.contains('active')) {
+              keyEl.classList.add('hint');
+            }
+          });
+        } else {
+          state.waitingForInput = false;
+        }
+      } else {
+        state.waitingForInput = false;
+      }
+
+      // Avança o tempo musical se não estiver pausado esperando nota
+      if (!state.waitingForInput) {
+        state.currentBeat += beatsPerSecond * dt;
+      }
+
+      // Se for modo infinito, gera continuamente novas notas à frente
+      if (song.isEndless && state.endlessNextBeat < state.currentBeat + 14) {
+        generateEndlessNotes(state.currentBeat + 24);
+        // Limpa notas antigas já passadas para economizar memória
+        state.fallingNotes = state.fallingNotes.filter(n => n.startBeat + n.duration > state.currentBeat - 4);
+      }
+
+      // Verifica notas perdidas no Modo Arcade
+      if (state.mode === 'arcade') {
+        for (const note of state.fallingNotes) {
+          if (!note.hit && !note.missed && state.currentBeat - note.startBeat > 0.45) {
+            note.missed = true;
+            state.misses++;
+            state.combo = 0;
+            state.energy = Math.max(0, state.energy - 12);
+
+            const metric = state.keyMetrics.get(note.midi);
+            const x = metric ? metric.x + metric.width / 2 : canvas.clientWidth / 2;
+            spawnFloatingText(x, canvas.clientHeight - 25, 'PERDEU', '#f43f5e');
+
+            updateHUD();
+            if (state.energy <= 0) {
+              finishGame(false);
+              return;
+            }
+          }
+        }
+      }
+
+      // Verifica fim da música (para músicas finitas)
+      if (!song.isEndless && state.fallingNotes.length > 0) {
+        const lastNote = state.fallingNotes[state.fallingNotes.length - 1];
+        if (state.currentBeat > lastNote.startBeat + lastNote.duration + 1.2) {
+          finishGame(true);
+        }
+      }
+    }
+
+    function renderCanvas() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+
+      // Fundo escuro gradiente estilo estúdio
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#07090e');
+      bgGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Desenha colunas verticais alinhadas com cada tecla branca
+      state.keyMetrics.forEach((metric, midi) => {
+        if (!metric.isBlack) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(metric.x, 0);
+          ctx.lineTo(metric.x, height);
+          ctx.stroke();
+
+          // Destaque sutil nas colunas de Dó (C4 e C5)
+          if (midi === 60 || midi === 72) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.03)';
+            ctx.fillRect(metric.x, 0, metric.width, height);
+          }
+        }
+
+        // Flash luminoso na coluna quando a tecla é pressionada
+        const flashAlpha = state.laneFlashes.get(midi) || 0;
+        if (flashAlpha > 0.01) {
+          const laneGrad = ctx.createLinearGradient(0, height * 0.35, 0, height);
+          laneGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          laneGrad.addColorStop(1, `rgba(56, 189, 248, ${flashAlpha * 0.45})`);
+          ctx.fillStyle = laneGrad;
+          ctx.fillRect(metric.x, height * 0.35, metric.width, height * 0.65);
+          state.laneFlashes.set(midi, flashAlpha * 0.88);
+        }
+      });
+
+      // Linhas horizontais de compasso (grid estilo Tetris/DAW)
+      const pixelsPerBeat = Math.max(75, height * 0.24);
+      const hitLineY = height - 10;
+
+      const firstVisibleBeat = Math.floor(state.currentBeat);
+      const lastVisibleBeat = Math.ceil(state.currentBeat + height / pixelsPerBeat) + 1;
+
+      for (let b = firstVisibleBeat; b <= lastVisibleBeat; b++) {
+        if (b < 0) continue;
+        const y = hitLineY - (b - state.currentBeat) * pixelsPerBeat;
+        const isMeasure = b % 4 === 0;
+        ctx.strokeStyle = isMeasure ? 'rgba(99, 102, 241, 0.22)' : 'rgba(148, 163, 184, 0.07)';
+        ctx.lineWidth = isMeasure ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Renderização dos Blocos de Notas que Caem (Estilo Tetris / Synthesia)
+      for (const note of state.fallingNotes) {
+        const noteEndBeat = note.startBeat + note.duration;
+        if (noteEndBeat < state.currentBeat - 1 || note.startBeat > lastVisibleBeat) continue;
+
+        const metric = state.keyMetrics.get(note.midi);
+        if (!metric) continue;
+
+        const blockBottomY = hitLineY - (note.startBeat - state.currentBeat) * pixelsPerBeat;
+        const blockHeight = Math.max(22, note.duration * pixelsPerBeat - 4);
+        const blockTopY = blockBottomY - blockHeight;
+
+        const padX = metric.isBlack ? 1.5 : 2.5;
+        const bx = metric.x + padX;
+        const bw = Math.max(8, metric.width - padX * 2);
+
+        ctx.save();
+        if (note.hit) {
+          ctx.globalAlpha = 0.28;
+        } else if (note.missed) {
+          ctx.globalAlpha = 0.32;
+        }
+
+        // Corpo do bloco com gradiente e brilho
+        const blockGrad = ctx.createLinearGradient(bx, blockTopY, bx, blockBottomY);
+        blockGrad.addColorStop(0, note.missed ? '#64748b' : metric.color);
+        blockGrad.addColorStop(1, note.missed ? '#334155' : shadeColor(metric.color, -28));
+
+        ctx.fillStyle = blockGrad;
+        if (!note.hit && !note.missed) {
+          ctx.shadowColor = metric.color;
+          ctx.shadowBlur = 10;
+        }
+
+        roundRect(ctx, bx, blockTopY, bw, blockHeight, 7);
+        ctx.fill();
+
+        // Borda interna superior estilo bloco Tetris 3D
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        roundRect(ctx, bx + 0.5, blockTopY + 0.5, bw - 1, blockHeight - 1, 7);
+        ctx.stroke();
+
+        // Rótulo da nota dentro do bloco se houver espaço
+        if (blockHeight >= 24 && bw >= 20) {
+          const noteInfo = NOTE_BY_MIDI[note.midi];
+          ctx.fillStyle = '#090b10';
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const shortLabel = state.labelMode === 'en' ? noteInfo.nameEn : noteInfo.namePt.replace(/[0-9]/g, '');
+          ctx.fillText(shortLabel, bx + bw / 2, blockBottomY - 12);
+        }
+
+        ctx.restore();
+      }
+
+      // Linha de Acerto Neon na base do Canvas
+      const lineGrad = ctx.createLinearGradient(0, 0, width, 0);
+      lineGrad.addColorStop(0, '#38bdf8');
+      lineGrad.addColorStop(0.5, '#a855f7');
+      lineGrad.addColorStop(1, '#38bdf8');
+
+      ctx.strokeStyle = lineGrad;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(0, hitLineY);
+      ctx.lineTo(width, hitLineY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Indicador visual se estiver aguardando nota no Modo Treino
+      if (state.waitingForInput && state.isPlaying) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.92)';
+        ctx.font = '700 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎯 Toque a tecla iluminada em amarelo para continuar...', width / 2, 28);
+      }
+
+      // Atualiza e desenha partículas de explosão
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14; // gravidade leve
+        p.alpha -= 0.032;
+
+        if (p.alpha <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Atualiza e desenha textos flutuantes (+120 PERFEITO!)
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y += ft.vy;
+        ft.alpha -= 0.025;
+
+        if (ft.alpha <= 0) {
+          state.floatingTexts.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = ft.alpha;
+        ctx.fillStyle = ft.color;
+        ctx.font = '800 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    // Utilitário de retângulo arredondado no Canvas
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // Utilitário para escurecer cor hex
+    function shadeColor(color, percent) {
+      const num = parseInt(color.replace('#', ''), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = (num >> 16) + amt;
+      const G = ((num >> 8) & 0x00ff) + amt;
+      const B = (num & 0x0000ff) + amt;
+      return '#' + (
+        0x1000000 +
+        (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+        (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+        (B < 255 ? (B < 1 ? 0 : B) : 255)
+      ).toString(16).slice(1);
+    }
+
+    function gameLoop(timestamp) {
+      if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastFrameTime) / 1000);
+      state.lastFrameTime = timestamp;
+
+      updateGame(dt);
+      renderCanvas();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    /**
+     * =========================================================================
+     * 9. EVENTOS DE CONTROLE DA INTERFACE
+     * =========================================================================
+     */
+    function updatePlayPauseUI() {
+      if (state.isPlaying) {
+        playIcon.textContent = '⏸';
+        playText.textContent = 'Pausar';
+        overlayBanner.classList.add('hidden');
+      } else {
+        playIcon.textContent = '▶';
+        playText.textContent = state.isStarted ? 'Continuar' : 'Iniciar';
+      }
+    }
+
+    function togglePlayPause() {
+      synth.init();
+      summaryModal.classList.add('hidden');
+
+      if (!state.isStarted) {
+        state.isStarted = true;
+        loadSong(songSelect.value);
+      }
+
+      state.isPlaying = !state.isPlaying;
+      state.lastFrameTime = performance.now();
+      updatePlayPauseUI();
+    }
+
+    bannerStartBtn.addEventListener('click', () => {
+      synth.init();
+      state.isStarted = true;
+      loadSong(songSelect.value);
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      updatePlayPauseUI();
+    });
+
+    playPauseBtn.addEventListener('click', togglePlayPause);
+
+    restartBtn.addEventListener('click', () => {
+      synth.init();
+      summaryModal.classList.add('hidden');
+      state.isStarted = true;
+      loadSong(songSelect.value);
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      updatePlayPauseUI();
+    });
+
+    songSelect.addEventListener('change', (e) => {
+      summaryModal.classList.add('hidden');
+      loadSong(e.target.value);
+      if (state.isStarted) {
+        state.isPlaying = true;
+        state.lastFrameTime = performance.now();
+        updatePlayPauseUI();
+      }
+    });
+
+    modeSelect.addEventListener('change', (e) => {
+      state.mode = e.target.value;
+      state.waitingForInput = false;
+      state.keyElements.forEach(el => el.classList.remove('hint'));
+      updateHUD();
+    });
+
+    speedSelect.addEventListener('change', (e) => {
+      state.speedMultiplier = parseFloat(e.target.value);
+    });
+
+    toggleLabelsBtn.addEventListener('click', () => {
+      const order = ['both', 'pt', 'en', 'none'];
+      const nextIdx = (order.indexOf(state.labelMode) + 1) % order.length;
+      state.labelMode = order[nextIdx];
+      updateKeyLabelsDisplay();
+    });
+
+    document.getElementById('sum-replay-btn').addEventListener('click', () => {
+      summaryModal.classList.add('hidden');
+      loadSong(state.songKey);
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      updatePlayPauseUI();
+    });
+
+    document.getElementById('sum-next-btn').addEventListener('click', () => {
+      summaryModal.classList.add('hidden');
+      const nextIndex = (SONG_KEYS.indexOf(state.songKey) + 1) % SONG_KEYS.length;
+      const nextKey = SONG_KEYS[nextIndex];
+      songSelect.value = nextKey;
+      loadSong(nextKey);
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      updatePlayPauseUI();
+    });
+
+    window.addEventListener('resize', updateLayoutMetrics);
+
+    // Inicialização ao carregar a janela
+    window.onload = () => {
+      buildPianoKeyboard();
+      initWebMIDI();
+      loadSong('ode');
+      updateLayoutMetrics();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+  <script src="piano-fall-harmonia.js"></script>
+</body>
+</html>

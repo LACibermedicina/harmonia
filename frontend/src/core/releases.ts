@@ -2,6 +2,12 @@
 export interface Release { v: string; date: string; title: string; items: { icon: string; text: string }[] }
 
 export const RELEASES: Release[] = [
+  { v: "0.12.0-alpha", date: "2026-11-30", title: "Jogos: toque no seu instrumento", items: [
+    { icon: "🎮", text: "Área de jogos (desktop › Jogos e Aprender › 🎮): Piano Fall, notas caindo estilo Tetris" },
+    { icon: "🎤", text: "Toque no SEU instrumento: o microfone reconhece a nota (ou o acorde) e conta como apertar a tecla" },
+    { icon: "🎻", text: "Piano, violão, guitarra, baixo, violino, violoncelo, flauta, sax, trompete e voz — com timbre e digitação de cada um" },
+    { icon: "🎶", text: "Voz: letra em karaokê, trilha de afinação em ondas e um tom que reproduz a frequência que você canta" },
+    { icon: "🎼", text: "Jogue com a sua própria composição (melodia e letra)" } ] },
   { v: "0.11.0-alpha", date: "2026-11-29", title: "Atualização destravada + tela de novidades", items: [
     { icon: "🛠", text: "Corrigido o CI que bloqueava as atualizações do servidor desde a 0.8.2 (faltava scipy nos testes)" },
     { icon: "✨", text: "Tela de versão animada: o que mudou em cada versão, com o Maestro apresentando" },

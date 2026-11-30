@@ -11,6 +11,7 @@ import { beatsPerMeasure, Layer, Score } from "../core/types";
 import { analyze } from "../core/analysis";
 import { listen, Heard } from "../core/listen";
 import * as audio from "../core/audio";
+import { GAMES } from "./games";
 
 // ------------------------------------------------------------------ marcas na partitura + progresso
 export const learnMarks = new Map<string, "hit" | "miss" | "next" | "late">();
@@ -60,7 +61,7 @@ const MISSIONS: Mission[] = [
 // ------------------------------------------------------------------ painel
 export function mountLearn(body: HTMLElement) {
   body.classList.add("learn");
-  let mode: "play" | "compose" = "play";
+  let mode: "play" | "compose" | "games" = "play";
   const lvl = h("div", { class: "ln-level" });
   const drawLevel = () => lvl.replaceChildren(h("b", {}, `Nível ${level()}`), h("div", { class: "ln-xpbar" }, h("i", { style: { width: `${((prog.xp % 120) / 120) * 100}%` } as any })),
     h("small", {}, `${prog.xp % 120}/120 XP · ${prog.badges.length} medalha(s)`));
@@ -68,7 +69,8 @@ export function mountLearn(body: HTMLElement) {
   const pane = h("div", { class: "ln-pane" });
   const drawTabs = () => tabs.replaceChildren(
     h("button", { class: mode === "play" ? "on" : "", role: "tab", onclick: () => { mode = "play"; drawTabs(); draw(); } }, "🎹 Execução"),
-    h("button", { class: mode === "compose" ? "on" : "", role: "tab", onclick: () => { mode = "compose"; drawTabs(); draw(); } }, "✍️ Composição"));
+    h("button", { class: mode === "compose" ? "on" : "", role: "tab", onclick: () => { mode = "compose"; drawTabs(); draw(); } }, "✍️ Composição"),
+    h("button", { class: mode === "games" ? "on" : "", role: "tab", onclick: () => { mode = "games"; drawTabs(); draw(); } }, "🎮 Jogos"));
   body.append(lvl, tabs, pane);
 
   // ---------------------------------------------------------------- execução
@@ -223,6 +225,12 @@ export function mountLearn(body: HTMLElement) {
         h("div", { class: "ln-hud" }, h("div", { class: "ln-top" }, hudScore, hudCombo), hudFb, hudBar, h("div", { class: "ln-row" }, hudAcc, hudStars)),
         startB,
         h("p", { class: "hint" }, "Toque no instrumento perto do microfone, num teclado MIDI ou no teclado do computador (A W S E D F T G Y H U J K = dó a dó). Selecione compassos na faixa numerada para treinar só um trecho. A nota seguinte pisca em azul; certas ficam verdes, erradas vermelhas."));
+    } else if (mode === "games") {
+      pane.replaceChildren(...GAMES.map((g) => h("div", { class: "ln-game" },
+        h("div", { class: "ln-game-art", "aria-hidden": "true" }, ...Array.from({ length: 7 }, (_, i) => h("i", { style: { left: `${8 + i * 13}%`, animationDelay: `${(i * 0.37) % 1.6}s`, height: `${18 + (i % 3) * 10}px` } as any }))),
+        h("b", {}, `${g.emoji} ${g.title}`), h("small", {}, g.subtitle), h("p", {}, g.desc),
+        h("button", { class: "btn primary big", onclick: () => dispatchEvent(new CustomEvent("harmonia:action", { detail: "open-games" })) }, "▶ Jogar"))),
+        h("p", { class: "hint" }, "Dica: no jogo, escolha o instrumento (🎹 🎸 🎻 🎤…) e ligue 🎤 Microfone. Na voz aparecem a letra e a trilha de afinação; “🎼 Jogar com a minha composição” leva a melodia aberta para o jogo."));
     } else {
       pane.replaceChildren(h("p", { class: "hint" }, "Desafios conferidos automaticamente enquanto você compõe — cumpra para ganhar XP e medalhas."), missionsBox);
       drawMissions();

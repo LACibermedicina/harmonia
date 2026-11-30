@@ -25,6 +25,7 @@ import { mountProperties, mountAnnotations } from "./modules/inspector";
 import * as audio from "./core/audio";
 import { mountStudy } from "./modules/study";
 import { mountLearn } from "./modules/learn";
+import { mountGame } from "./modules/games";
 import { showWhatsNew, maybeShowWhatsNew } from "./modules/whatsnew";
 import { mountProjects } from "./modules/projects";
 import { listProjects, onProjects, saveCurrent as saveProject } from "./core/projects";
@@ -35,13 +36,14 @@ import { connectPresence, onPresence, online as onlineUsers, isConnected, status
 import { setToken } from "./core/api";
 import { startTour, TOURS } from "./modules/tour";
 
-const VERSION = "0.11.0-alpha";
+const VERSION = "0.12.0-alpha";
 
 const APPS: Record<string, AppDef> = {
   compose: { id: "compose", title: t("compose"), icon: ICONS.compose, width: Math.max(560, Math.min(1220, innerWidth - 24 - 312 - 24)), height: Math.max(520, innerHeight - 150), x: 16, y: 44, mount: mountScoreEditor },
   import: { id: "import", title: t("import"), icon: ICONS.import, width: 760, height: 560, mount: mountImporter },
   visualizer: { id: "visualizer", title: t("visualizer"), icon: ICONS.visualizer, width: Math.min(1000, innerWidth - 80), height: Math.min(640, innerHeight - 140), mount: mountVisualizer },
   mixer: { id: "mixer", title: t("mixer"), icon: ICONS.export, width: 820, height: 460, mount: mountMixer },
+  games: { id: "games", title: "Jogos de aprendizagem", icon: ICONS.games, width: Math.min(1180, innerWidth - 140), height: Math.min(820, innerHeight - 110), mount: (b) => mountGame(b) },
   projects: { id: "projects", title: "Projetos salvos", icon: ICONS.folder, width: 860, height: 540, mount: mountProjects },
   library: { id: "library", title: t("library"), icon: ICONS.library, width: 900, height: 560, mount: mountLibrary },
   graph: { id: "graph", title: t("graph"), icon: ICONS.graph, width: 1100, height: 420, mount: mountGraph },
@@ -50,7 +52,7 @@ const APPS: Record<string, AppDef> = {
   account: { id: "account", title: t("account"), icon: ICONS.account, width: 460, height: 560, mount: mountAccount },
   admin: { id: "admin", title: t("admin"), icon: ICONS.admin, width: 920, height: 560, mount: mountAdmin },
 };
-const ORDER = ["compose", "projects", "props", "layers", "notes", "import", "mixer", "library", "graph", "agenda", "community", "admin", "account"];
+const ORDER = ["compose", "projects", "games", "props", "layers", "notes", "import", "mixer", "library", "graph", "agenda", "community", "admin", "account"];
 // Funções administrativas: visíveis e acessíveis somente ao papel admin (o servidor também valida)
 const ADMIN_ONLY = new Set(["graph", "admin"]);
 const isAdmin = () => currentUser?.role === "admin";
@@ -65,7 +67,7 @@ const PANEL_ICONS: Record<string, string> = { props: ICONS.props, layers: ICONS.
 // No desktop, Mesa de Edição e Comunidade vivem no grupo de painéis laterais (acopláveis/flutuantes)
 const DESKTOP_PANEL_ROUTE: Record<string, string> = { mixer: "mix", community: "chat", import: "imp" };
 // conta e comunidade ficam na barra superior (menu do nome e ícone de presença), não no Dock
-const DOCK_HIDE = new Set(["account", "community", "projects"]);
+const DOCK_HIDE = new Set(["account", "community", "projects", "games"]);
 const open = (id: string) => {
   if (PANEL_IDS.has(id)) { panels?.reveal(id); return; }
   if (!isMobile() && DESKTOP_PANEL_ROUTE[id] && panels) { if (id === "community") document.body.classList.add("peek-float"); panels.reveal(DESKTOP_PANEL_ROUTE[id]); return; }
@@ -303,7 +305,9 @@ function desktopIcons() {
     h("span", { class: "new-ic", html: ICONS.folder }), count, h("small", {}, "Projetos salvos"));
   const recount = async () => { const n = (await listProjects()).length; count.hidden = !n; count.textContent = String(n); };
   onProjects(recount); addEventListener("auth", recount); setTimeout(recount, 600);
-  const draw = () => box.replaceChildren(fresh, folder, ...([] as string[]).filter(allowed).map((id) =>
+  const gamesI = h("button", { class: "desk-icon folder", title: "Jogos de aprendizagem — toque no seu instrumento e o jogo reconhece a nota", onclick: () => open("games") },
+    h("span", { class: "new-ic", html: ICONS.games }), h("small", {}, "Jogos"));
+  const draw = () => box.replaceChildren(fresh, folder, gamesI, ...([] as string[]).filter(allowed).map((id) =>
     h("button", { class: "desk-icon", ondblclick: () => open(id), onclick: (e: Event) => (e.currentTarget as HTMLElement).classList.toggle("sel") },
       h("span", { html: APPS[id].icon }), h("small", { "data-i18n": id }, t(id)))));
   addEventListener("auth", draw); draw();
@@ -453,6 +457,7 @@ async function boot() {
     if (typeof e.detail === "string" && e.detail.startsWith("study:")) { panels.reveal("study"); setTimeout(() => dispatchEvent(new CustomEvent("study:section", { detail: e.detail.slice(6) })), 150); }
     if (e.detail === "open-import") panels.reveal("imp");
     if (e.detail === "open-learn") panels.reveal("learn");
+    if (e.detail === "open-games") open("games");
   });
   // Os painéis de edição (Propriedades, Camadas…) não começam abertos: aparecem com o editor e recolhem quando ele fecha
   let composeShown = false;

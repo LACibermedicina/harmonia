@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.12.0-alpha] — 2026-11-30
+
+### Adicionado — área de jogos de aprendizagem
+- **Jogos** (ícone no desktop, Janelas e Aprender › 🎮 Jogos): o **Piano Fall** (notas caindo estilo Tetris, modos Treino e Arcade) roda dentro do harmonIA, com o Tailwind compilado localmente (sem depender de CDN).
+- **Toque no seu instrumento**: ligue 🎤 Microfone e a nota tocada ou cantada é reconhecida e conta como apertar a tecla (YIN para melodia, soma harmônica para acordes, limpeza de ruído, sem o próprio som do jogo). Notas sustentadas (voz, sopro, arco) valem quando o bloco chega à linha. Opção **qualquer oitava**.
+- **Instrumentos**: piano, violão, guitarra, baixo, violino, violoncelo, flauta, saxofone, trompete, voz aguda e grave — cada um com **timbre**, oitava de leitura e **dica de digitação** da próxima nota: dedos (piano), corda e casa com braço desenhado (violão/guitarra/baixo), corda e dedo na 1ª posição (violino/cello), pistos (trompete) e posição aproximada (flauta/sax).
+- **Voz**: **letra em karaokê** (sílaba atual acesa; Ode à Alegria com o texto original de Schiller; demais músicas em solfejo), sílabas nos blocos, **trilha de afinação em ondas** (notas-alvo × a curva do que você canta, com Hz e cents), **tom que reproduz a frequência captada** e **tom guia** opcional da próxima nota.
+- **Jogar com a minha composição**: a melodia (e a letra) do tema aberto vira uma música do jogo.
+
 ## [0.11.0-alpha] — 2026-11-29
 
 ### Corrigido — o site não atualizava desde a 0.8.1
