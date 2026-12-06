@@ -35,5 +35,7 @@ docker compose run --rm --no-deps -u 0 --entrypoint sh api -c 'chown -R 10001:10
 if [[ $EUID -eq 0 ]]; then chown root:10001 data/ai; chmod 2770 data/ai; bash infra/scripts/coletar-ia.sh --quiet || true; fi
 docker compose up -d --remove-orphans
 for _ in $(seq 1 30); do docker compose exec -T api python -m app.migrate && break; sleep 3; done
+# LGPD: mídia de contas excluídas, exports antigos e stems sem uso (também roda todo dia com o backup)
+docker compose exec -T api python -m app.cleanup || echo "AVISO: limpeza de mídia falhou (seguindo)"
 docker image prune -f >/dev/null
 docker compose ps
