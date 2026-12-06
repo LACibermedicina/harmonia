@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..core.db import get_db
+from ..core.media_cleanup import remove_paths, user_media_targets
 from ..core.security import current_user, decrypt, encrypt
 from ..models import Asset, AuditLog, Composition, Playlist, User
 
@@ -43,15 +44,18 @@ def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Sess
 
 @router.delete("")
 def delete_account(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Eliminação definitiva. Arquivos de mídia são removidos por job de limpeza (ver CHANGELOG/roadmap)."""
+    """Eliminação definitiva: dados no banco e arquivos de mídia no disco (envios, gravações e as faixas
+    separadas usadas só pelas composições desta conta)."""
     uid = user.id
+    targets = user_media_targets(db, uid)
     db.execute(delete(Playlist).where(Playlist.owner_id == uid))
     db.execute(delete(Composition).where(Composition.owner_id == uid))
     db.execute(delete(Asset).where(Asset.owner_id == uid))
     db.delete(user)
-    db.add(AuditLog(user_id=None, action="lgpd_delete", detail={"former_user": uid}))
+    db.add(AuditLog(user_id=None, action="lgpd_delete", detail={"former_user": uid, "media_paths": len(targets)}))
     db.commit()
-    return {"ok": True}
+    freed = remove_paths(targets)  # depois do commit: se o banco falhar, nada some do disco
+    return {"ok": True, "mediaFreedBytes": freed}
 
 
 @router.get("/workspace")

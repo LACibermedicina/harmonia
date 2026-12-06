@@ -4,12 +4,14 @@ name: ci-harmonia
 on:
   push:
     branches: [main]
+  pull_request:           # PRs rodam só os testes (sem credenciais nem deploy)
+    branches: [main]
   workflow_dispatch:      # Actions → ci-harmonia → Run workflow (reenvia as credenciais de IA)
   schedule:
     - cron: "17 6 * * *"  # sincroniza credenciais de IA diariamente
 
 concurrency:
-  group: deploy-production
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'deploy-production' }}
   cancel-in-progress: false
 
 env:
@@ -47,11 +49,15 @@ jobs:
         run: |
           npm ci
           npm run build
+          npm test   # convergência da colaboração ao vivo (edições simultâneas)
+      - name: Sintaxe do realtime
+        run: node --check realtime/server.js
 
   # Envia as credenciais de IA dos secrets (SERVIDOR_ENV e/ou individuais) para o .env da VPS.
   # Só chaves de IA da lista permitida; nunca falha o CI; nunca imprime valores.
   sync-ai-env:
     needs: test
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -88,7 +94,7 @@ jobs:
   # (infra/scripts/autoupdate.sh). Para deploy por push via SSH, crie a variável DEPLOY_MODE=push.
   deploy:
     needs: test
-    if: ${{ vars.DEPLOY_MODE == 'push' }}
+    if: ${{ vars.DEPLOY_MODE == 'push' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     environment: production
     steps:

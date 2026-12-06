@@ -85,8 +85,16 @@ class Store {
     this.emit(reason);
     scheduleSave();
   }
-  undoOp() { const s = this.undo.pop(); if (!s) return; this.redo.push(JSON.stringify(this.score)); this.score = JSON.parse(s); this.emit("undo"); }
-  redoOp() { const s = this.redo.pop(); if (!s) return; this.undo.push(JSON.stringify(this.score)); this.score = JSON.parse(s); this.emit("redo"); }
+  /** Colaboração: aplica uma edição remota também ao histórico, para que Desfazer volte só as edições
+   *  locais (sem apagar o que o colega fez). Mantém as últimas `keep` entradas. */
+  rebaseHistory(fn: (s: Score) => void, keep = 40) {
+    const fix = (xs: string[]) => xs.slice(-keep).map((x) => { const s = JSON.parse(x) as Score; fn(s); return JSON.stringify(s); });
+    this.undo = fix(this.undo); this.redo = fix(this.redo);
+  }
+  /** Agenda o autosave sem passar por mutate (ex.: edição recebida de um colaborador). */
+  touch() { scheduleSave(); }
+  undoOp() { const s = this.undo.pop(); if (!s) return; this.redo.push(JSON.stringify(this.score)); this.score = JSON.parse(s); this.emit("undo"); scheduleSave(); }
+  redoOp() { const s = this.redo.pop(); if (!s) return; this.undo.push(JSON.stringify(this.score)); this.score = JSON.parse(s); this.emit("redo"); scheduleSave(); }
 
   /** Recomeça do zero (partitura vazia, sem vínculo com a composição salva). */
   startFromScratch(title?: string, opts?: Parameters<typeof emptyScore>[1]) {

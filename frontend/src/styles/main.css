@@ -1567,3 +1567,24 @@ body:not(.mobile) .desk-icon { width: 90px; text-shadow: 0 1px 3px rgba(0,0,0,.4
 /* ícone dos jogos: blocos caindo o tempo todo (estilo Tetris) */
 .ic-fall { animation: icFall 1.4s cubic-bezier(.5,0,.8,.6) infinite; transform-box: fill-box; }
 @keyframes icFall { 0% { transform: translateY(-4px); opacity: 0; } 20% { opacity: .95; } 80% { transform: translateY(12px); opacity: .9; } 100% { transform: translateY(14px); opacity: 0; } }
+
+/* ======================================================================
+   COLABORAÇÃO AO VIVO (botão no cabeçalho do editor)
+   ====================================================================== */
+.colab-wrap { position: relative; display: inline-flex; }
+.colab-btn.on { border-color: var(--accent); color: var(--accent); }
+.colab-dot { width: 8px; height: 8px; border-radius: 50%; display: none; }
+.colab-dot.live { display: inline-block; background: var(--ok); box-shadow: 0 0 0 3px rgba(22, 163, 122, .18); animation: colab-pulse 2s infinite; }
+.colab-dot.wait { display: inline-block; background: var(--warn); }
+@keyframes colab-pulse { 50% { box-shadow: 0 0 0 6px rgba(22, 163, 122, 0); } }
+@media (prefers-reduced-motion: reduce) { .colab-dot.live { animation: none; } }
+.colab-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(340px, 86vw); padding: 12px 14px;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.colab-pop[hidden] { display: none; }
+.colab-pop p { margin: 0; line-height: 1.4; }
+.colab-pop .muted { color: var(--ink2); font-size: 12px; }
+.colab-peers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.colab-peers li { color: var(--ok); font-weight: 500; } .colab-peers li.muted { color: var(--ink2); font-weight: 400; }
+.colab-link { display: flex; gap: 6px; } .colab-link input { flex: 1; min-width: 0; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.colab-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.colab-pop .btn.danger { color: var(--err); border-color: rgba(224, 57, 90, .35); }
