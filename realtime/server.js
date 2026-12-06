@@ -8,8 +8,14 @@ import crypto from "node:crypto";
 const PORT = 8080;
 const sub = new Redis(process.env.REDIS_URL);
 const store = new Redis(process.env.REDIS_URL);
-const wss = new WebSocketServer({ port: PORT, path: "/ws/", maxPayload: 512 * 1024 });
+const wss = new WebSocketServer({ port: PORT, path: "/ws/", maxPayload: 2 * 1024 * 1024 /* snapshot da partitura para quem entra */ });
 const rooms = new Map(); // room -> Set<ws>
+const roomSeq = new Map(); // room -> nº da última edição distribuída (colaboração na partitura)
+const leaveRoom = (ws, room) => {
+  const set = rooms.get(room); if (!set) return;
+  set.delete(ws); ws.rooms.delete(room);
+  if (!set.size) { rooms.delete(room); roomSeq.delete(room); }
+};
 
 // Presença: quem está online (um registro por usuário, mesmo com várias abas); "invisible" some da lista
 function presence() {
@@ -23,6 +29,14 @@ const broadcast = (room, msg, except) => {
   for (const c of rooms.get(room) || []) if (c !== except) send(c, msg);
 };
 
+// Sala de partitura (colaboração ao vivo): exige o passe emitido pela API para esta sala e este usuário
+function canJoinScore(ws, room, grant) {
+  try {
+    const g = jwt.verify(String(grant || ""), process.env.JWT_SECRET);
+    return g.kind === "collab" && g.room === room && String(g.sub) === String(ws.user.id);
+  } catch { return false; }
+}
+
 // Credenciais TURN efêmeras (coturn use-auth-secret)
 function turnCredentials(userId) {
   const user = `${Math.floor(Date.now() / 1000) + 3600}:${userId}`;
@@ -35,6 +49,7 @@ wss.on("connection", (ws, req) => {
   let user;
   try {
     user = jwt.verify(url.searchParams.get("token") || "", process.env.JWT_SECRET);
+    if (user.kind) throw new Error("not a session"); // passe/convite de colaboração não é login
   } catch {
     ws.close(4401, "unauthorized");
     return;
@@ -47,8 +62,8 @@ wss.on("connection", (ws, req) => {
   send(ws, { type: "hello", user: ws.user, ice: [{ urls: "stun:stun.l.google.com:19302" }, turnCredentials(ws.user.id)] });
   announce();
 
-  let tokens = 20; // rate-limit simples: 20 msgs / 5 s
-  const refill = setInterval(() => (tokens = 20), 5000);
+  let tokens = 40; // rate-limit simples: 40 msgs / 5 s (a colaboração agrupa edições a cada ~300 ms)
+  const refill = setInterval(() => (tokens = 40), 5000);
 
   ws.on("message", async (raw) => {
     if (--tokens < 0) return send(ws, { type: "error", error: "rate_limited" });
@@ -58,15 +73,16 @@ wss.on("connection", (ws, req) => {
     switch (m.type) {
       case "join": {
         if (!room) return;
+        if (room.startsWith("score:") && !canJoinScore(ws, room, m.grant)) return send(ws, { type: "error", room, error: "forbidden" });
         if (!rooms.has(room)) rooms.set(room, new Set());
         rooms.get(room).add(ws); ws.rooms.add(room);
         const history = (await store.lrange(`harmonia:chat:${room}`, -50, -1)).map((x) => JSON.parse(x));
-        send(ws, { type: "joined", room, history, peers: [...rooms.get(room)].map((c) => c.user) });
+        send(ws, { type: "joined", room, history, seq: roomSeq.get(room) || 0, peers: [...rooms.get(room)].map((c) => c.user) });
         broadcast(room, { type: "peer-join", room, user: ws.user }, ws);
         break;
       }
       case "leave":
-        rooms.get(room)?.delete(ws); ws.rooms.delete(room);
+        leaveRoom(ws, room);
         broadcast(room, { type: "peer-leave", room, user: ws.user });
         break;
       case "chat": {
@@ -83,10 +99,16 @@ wss.on("connection", (ws, req) => {
         for (const c of rooms.get(room) || [])
           if (c.user.id === m.to) send(c, { type: "rtc", room, from: ws.user.id, data: m.data });
         break;
-      case "score-patch": // colaboração: operações do editor (add/move/delete nota, camada...)
-        if (!ws.rooms.has(room)) return;
-        broadcast(room, { type: "score-patch", room, from: ws.user.id, ops: m.ops }, ws);
+      case "score-patch": { // colaboração: operações do editor (nota, camada, metadados, snapshot…)
+        if (!ws.rooms.has(room) || !Array.isArray(m.ops) || !m.ops.length) return;
+        if (m.ops.length > 2000) return send(ws, { type: "error", room, error: "too_many_ops" }); // o cliente divide em lotes
+        // vai para TODOS, inclusive quem enviou: cada cliente aplica na ordem do servidor e reconhece o
+        // próprio eco pelo `client` — assim edições simultâneas no mesmo item terminam iguais em todos
+        const seq = (roomSeq.get(room) || 0) + 1; roomSeq.set(room, seq);
+        broadcast(room, { type: "score-patch", room, seq, from: ws.user.id, nick: ws.user.nick, client: String(m.client || "").slice(0, 24),
+          ops: m.ops, to: m.to ? String(m.to).slice(0, 24) : undefined });
         break;
+      }
       case "status": // online | away | invisible
         if (["online", "away", "invisible"].includes(m.status)) { ws.status = m.status; announce(); }
         break;
@@ -105,8 +127,8 @@ wss.on("connection", (ws, req) => {
   ws.on("close", () => {
     clearInterval(refill);
     setTimeout(announce, 50);
-    for (const r of ws.rooms) {
-      rooms.get(r)?.delete(ws);
+    for (const r of [...ws.rooms]) {
+      leaveRoom(ws, r);
       broadcast(r, { type: "peer-leave", room: r, user: ws.user });
     }
   });

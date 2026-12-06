@@ -49,6 +49,9 @@ jobs:
         run: |
           npm ci
           npm run build
+          npm test   # convergência da colaboração ao vivo (edições simultâneas)
+      - name: Sintaxe do realtime
+        run: node --check realtime/server.js
 
   # Envia as credenciais de IA dos secrets (SERVIDOR_ENV e/ou individuais) para o .env da VPS.
   # Só chaves de IA da lista permitida; nunca falha o CI; nunca imprime valores.

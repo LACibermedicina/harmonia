@@ -41,6 +41,7 @@ class Composition(Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     cover_color: Mapped[str] = mapped_column(String(9), default="#7c5cff")
     preview_audio: Mapped[str | None] = mapped_column(String(300))
+    collab_key: Mapped[str | None] = mapped_column(String(32))  # sala de colaboração ao vivo (None = sem convite)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 

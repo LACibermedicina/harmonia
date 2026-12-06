@@ -2,6 +2,26 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.14.0-alpha] — 2026-12-06
+
+### Adicionado — colaboração ao vivo na partitura
+- Botão **👥 Colaborar** no cabeçalho do editor: o dono gera um **link de convite** (vale 7 dias) e quem abrir o link (com conta) edita a mesma composição em tempo real — notas, camadas, cifras, letra, anotações, andamento e compassos.
+- Painel com quem está na sala, estado da conexão e quem fez a última edição; **Trocar link** (o anterior para de valer) e **Encerrar** (avisa os colaboradores).
+- Edições simultâneas no mesmo item terminam iguais para todos: o realtime numera e repete as edições para toda a sala, inclusive para quem enviou, e cada navegador aplica na mesma ordem (a última edição na ordem do servidor vale). Quem entra no meio recebe o estado atual de quem já está na sala. Teste de convergência no CI (`npm test`: 90 cenários com 2, 3 e 5 pessoas editando as mesmas notas e camadas).
+- **Desfazer** volta só as suas edições: as edições recebidas são aplicadas também ao histórico.
+- Só o navegador do dono grava no banco (autosave de sempre); os convidados editam uma cópia viva e podem salvar uma cópia sua. Mudo/solo e o áudio local ainda não enviado são preferências de cada um e não viajam.
+- Segurança: salas `score:` exigem um **passe** assinado emitido pela API para aquela sala e aquele usuário; convites e passes não valem como login (API e realtime recusam).
+
+### Adicionado — limpeza de mídia (LGPD)
+- **Excluir a conta** apaga do disco os envios e gravações do usuário e as faixas separadas (stems) usadas só pelas composições dele — depois que o banco confirma a exclusão.
+- `python -m app.cleanup` (a cada deploy e todo dia com o backup): pastas de contas excluídas antes desta versão, exports com mais de `MEDIA_TEMP_TTL_DAYS` dias (padrão 7) e stems antigos que nenhuma composição usa. Nunca apaga mídia citada por uma composição existente.
+
+### Alterado — migrações de banco com Alembic
+- `python -m app.migrate` usa **Alembic** (`backend/app/migrations`). Bancos criados pelas versões anteriores são reconhecidos e carimbados na revisão `0001_baseline` sem recriar nada; em seguida vem `0002_collab_key`.
+- Nova migração: `cd backend && python -m app.migrate revision "descrição"`. Um teste no CI falha se um modelo mudar sem migração.
+- O CI passa a rodar os testes também em pull requests (sem credenciais nem deploy).
+- Desfazer/refazer agora também disparam o salvamento automático.
+
 ## [0.13.0-alpha] — 2026-11-30
 
 ### Corrigido — notas longas na captura e na transcrição
@@ -517,7 +537,7 @@ Primeira iteração: infraestrutura, motor musical, API e desktop de composiçã
 - Gestor de camadas, importação (recorte/ganho de áudio, recorte/rotação de foto, cifra com prévia), mesa de edição com exportação, biblioteca, fluxo de IA em grafo, agenda com notas arrastáveis, comunidade com chat e videochamada WebRTC, avatar 3D Maestro (Three.js) com XP.
 
 ### Limitações conhecidas (próximas iterações)
-- Migrações de banco ainda via `create_all` → Alembic na v0.2.0.
-- Remoção física de mídia ao excluir conta: job de limpeza na v0.2.0.
+- ~~Migrações de banco ainda via `create_all`~~ → Alembic na v0.14.0.
+- ~~Remoção física de mídia ao excluir conta~~ → feita na v0.14.0.
 - OMR e transcrição polifônica dependem da qualidade da entrada; revisão manual no editor é esperada.
-- Colaboração simultânea na mesma partitura: canal `score-patch` pronto no realtime, integração no editor na v0.2.0.
+- ~~Colaboração simultânea na mesma partitura~~ → integrada ao editor na v0.14.0.

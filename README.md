@@ -2,7 +2,7 @@
 
 Áudio, foto de partitura ou cifra → partitura de piano com IA. Harmonize compassos selecionados, grave trechos que faltam, edite com drag & drop em camadas, publique na biblioteca e exporte MIDI, PDF, WAV e MP3.
 
-**Versão:** `0.13.0-alpha` (ver [CHANGELOG](CHANGELOG.md))
+**Versão:** `0.14.0-alpha` (ver [CHANGELOG](CHANGELOG.md))
 
 ## Arquitetura
 
@@ -14,7 +14,7 @@
                                  │                    │  jobs leves (síncronos)
                                  │                    └─▶ redis (fila) ──▶ ai-worker (Demucs, Basic Pitch,
                                  │                                          pYIN, Whisper, oemer, Verovio, FluidSynth)
-                                 └ /ws ──────────▶ realtime (chat, WebRTC, eventos de jobs) ◀── redis pub/sub
+                                 └ /ws ──────────▶ realtime (chat, WebRTC, colaboração na partitura, eventos de jobs) ◀── redis pub/sub
   coturn: TURN_PORT + faixa TURN_MIN_PORT–TURN_MAX_PORT/udp (portas altas livres) — relay WebRTC
 ```
 
@@ -24,7 +24,7 @@
 | `infra/` | Setup da VPS, deploy, backup e configuração do Nginx |
 | `backend/` | API FastAPI: autenticação, RBAC, LGPD, composições, biblioteca, jobs e IA |
 | `ai-worker/` | Motor musical e pipelines de IA (`harmonia_ai`) e testes |
-| `realtime/` | Servidor WebSocket: chat, sinalização WebRTC e eventos |
+| `realtime/` | Servidor WebSocket: chat, sinalização WebRTC, colaboração ao vivo na partitura e eventos |
 | `frontend/` | Desktop web (Vite + TypeScript + Three.js) |
 
 ## Atualizações automáticas
@@ -75,7 +75,14 @@ cd frontend && npm install && npm run dev        # http://localhost:5173 (funcio
 cd backend && pip install -r requirements.txt && PYTHONPATH=../ai-worker uvicorn app.main:app --reload
 cd ai-worker && pytest -q tests                   # motor musical
 cd backend && pytest -q tests                     # API (SQLite + fakeredis)
+cd frontend && npm test                           # convergência da colaboração ao vivo
+cd backend && python -m app.migrate               # aplica as migrações (Alembic) no DATABASE_URL
+cd backend && python -m app.migrate revision "o que mudou"   # gera migração após mudar um modelo
 ```
+
+**Colaboração ao vivo**: no editor, 👥 Colaborar › Gerar link de convite. Quem abre `/colab/<convite>` entra na
+sala `score:{id}:{chave}` do realtime com um passe emitido pela API; as edições viajam como operações
+(`frontend/src/core/collabops.ts`) numeradas pelo servidor, e só o navegador do dono grava no banco.
 
 ## Contrato do Score JSON
 

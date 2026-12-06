@@ -34,9 +34,10 @@ import { playerBar } from "./modules/playerbar";
 import { mountTaskHub } from "./modules/taskhub";
 import { connectPresence, onPresence, online as onlineUsers, isConnected, status as myStatus, setStatus } from "./core/presence";
 import { setToken } from "./core/api";
+import { captureInviteFromUrl, joinPendingInvite } from "./core/collab";
 import { startTour, TOURS } from "./modules/tour";
 
-const VERSION = "0.13.0-alpha";
+const VERSION = "0.14.0-alpha";
 
 const APPS: Record<string, AppDef> = {
   compose: { id: "compose", title: t("compose"), icon: ICONS.compose, width: Math.max(560, Math.min(1220, innerWidth - 24 - 312 - 24)), height: Math.max(520, innerHeight - 150), x: 16, y: 44, mount: mountScoreEditor },
@@ -325,6 +326,8 @@ function about() { showWhatsNew(VERSION); }
 
 /** Rotas públicas: /s/<token> (link compartilhado) e /biblioteca (link principal). */
 async function publicRoutes() {
+  // convite de colaboração ao vivo: entra já (com sessão) ou depois do login
+  if (captureInviteFromUrl()) return currentUser ? (await joinPendingInvite(), true) : false;
   const m = location.pathname.match(/^\/s\/([\w-]+)/);
   if (m) {
     try {
@@ -487,6 +490,12 @@ async function boot() {
     if (needsOnboarding()) { showWizard(open); return; }
     // desktop: o editor não abre sozinho — o pentagrama do desktop mostra a composição e o editor é aberto quando solicitado
   };
+  addEventListener("collab:joined", (e: any) => {
+    open("compose");
+    toast(e.detail.isOwner ? `Colaboração retomada em “${e.detail.title}”.` : `Você está compondo “${e.detail.title}” ao vivo com ${e.detail.owner}. As edições aparecem para todos na hora.`, "ok", 7000);
+  });
+  addEventListener("collab:ended", (e: any) => toast(`${e.detail || "O dono"} encerrou a colaboração. A partitura continua aberta aqui (use 💾 Salvar como novo para guardar uma cópia).`, "info", 9000));
+  addEventListener("collab:error", (e: any) => toast(e.detail, "warn", 8000));
   if (!(await publicRoutes())) {
     if (!currentUser) showLogin(start); else start();
   }

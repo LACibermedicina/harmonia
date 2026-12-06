@@ -3,8 +3,8 @@
 Uso: `python -m app.migrate` (o deploy roda a cada atualização; é idempotente).
 
 - Banco novo: `alembic upgrade head` cria tudo a partir de app/migrations/versions.
-- Banco anterior à v0.14 (criado por `create_all`, sem a tabela alembic_version): completa as tabelas que
-  faltarem como antes, carimba a revisão baseline e segue com as migrações novas — nada é recriado.
+- Banco anterior à v0.14 (criado por `create_all`, sem a tabela alembic_version): carimba a revisão
+  baseline (o schema da v0.13) e segue com as migrações novas — nada é recriado.
 
 Nova migração (desenvolvimento): `cd backend && python -m app.migrate revision "descrição"`
 (gera o arquivo comparando os modelos com o banco local; revise antes de commitar).
@@ -18,7 +18,7 @@ from alembic.config import Config
 from sqlalchemy import inspect, select
 
 from .core.config import settings
-from .core.db import Base, SessionLocal, engine
+from .core.db import SessionLocal, engine
 from .core.security import email_index, encrypt, hash_password
 from .models import User
 
@@ -41,8 +41,7 @@ def upgrade(eng=None) -> str:
         tables = set(inspect(conn).get_table_names())
         state = "ok"
         if "alembic_version" not in tables:
-            if "users" in tables:  # banco criado por create_all (≤ v0.13)
-                Base.metadata.create_all(conn)
+            if "users" in tables:  # banco criado por create_all (≤ v0.13): schema = baseline
                 command.stamp(cfg, BASELINE)
                 state = "legado"
             else:

@@ -23,6 +23,7 @@ import { splitForNotation } from "../core/notation";
 import { analysisOn, explainWithMaestro } from "./study";
 import { learnMarks } from "./learn";
 import type { Win } from "../core/wm";
+import { collabButton } from "./collab";
 
 const SVGNS = "http://www.w3.org/2000/svg";
 const LS = 10; // espaçamento entre linhas
@@ -351,7 +352,7 @@ export function mountScoreEditor(body: HTMLElement, win: Win) {
   const tunIn = h("button", { class: "btn tuner-btn", "data-tip": "Afinador — mostra a nota e o desvio em cents do que você canta/toca (só a entrada do microfone, mesmo com a partitura tocando). Tecla T mostra/oculta.", onclick: () => toggleTuner() });
   withIcon(tunIn, ICONS.tuner); tunIn.append("Afinador");
   const offTun = onTunerPanel((o) => tunIn.classList.toggle("on", o)); tunIn.classList.toggle("on", tunerOpen());
-  const header = h("div", { class: "score-head" }, titleIn, summary, selBar, tunIn, liveIn, playIn);
+  const header = h("div", { class: "score-head" }, titleIn, summary, selBar, tunIn, liveIn, playIn, collabButton());
   void scratch; void recSecBtn; void recFreeBtn;
   withIcon(liveIn, ICONS.record);
   const offJamE = onJam(() => { liveIn.classList.toggle("on", jamActive()); liveIn.lastChild!.textContent = jamActive() ? "Parar gravação" : "Gravar"; });

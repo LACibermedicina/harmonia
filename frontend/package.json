@@ -1,12 +1,13 @@
 {
   "name": "harmonia-web",
-  "version": "0.13.0-alpha",
+  "version": "0.14.0-alpha",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "tsc -p tests/tsconfig.json && node -e \"require('fs').writeFileSync('.sim/package.json','{\\\"type\\\":\\\"commonjs\\\"}')\" && node .sim/tests/collab-sim.js"
   },
   "dependencies": {
     "three": "^0.170.0"

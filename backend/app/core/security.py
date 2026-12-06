@@ -89,6 +89,8 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer), db
         data = jwt.decode(cred.credentials, settings().jwt_secret, algorithms=["HS256"])
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token inválido ou expirado")
+    if "kind" in data:  # convites/passes de colaboração não são sessão de login
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token inválido ou expirado")
     user = db.get(User, int(data["sub"]))
     if not user or not user.active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário inativo")

@@ -2,6 +2,12 @@
 export interface Release { v: string; date: string; title: string; items: { icon: string; text: string }[] }
 
 export const RELEASES: Release[] = [
+  { v: "0.14.0-alpha", date: "2026-12-06", title: "Compor junto, ao vivo", items: [
+    { icon: "👥", text: "Colaborar: gere um link e edite a mesma partitura com outras pessoas em tempo real" },
+    { icon: "↩", text: "Desfazer volta só as suas edições — o que o colega fez fica" },
+    { icon: "🔒", text: "Só quem tem o link entra; encerrar ou trocar o link corta o acesso na hora" },
+    { icon: "🧹", text: "Excluir a conta agora apaga também os áudios, gravações e faixas do servidor (LGPD)" },
+    { icon: "🗄", text: "Banco com migrações versionadas: atualizações futuras do esquema sem risco" } ] },
   { v: "0.13.0-alpha", date: "2026-11-30", title: "Notas longas escritas do jeito certo + jogo mais limpo", items: [
     { icon: "𝅗𝅥", text: "Captura e transcrição: nota longa vira UMA nota (pontuada ou ligada), não várias figurinhas" },
     { icon: "🎯", text: "Ritmo mais provável (cabeça do tempo primeiro), legato e alturas na tonalidade" },
